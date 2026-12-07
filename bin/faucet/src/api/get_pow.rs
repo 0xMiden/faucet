@@ -19,11 +19,20 @@ use crate::funding_service_client::FundingServiceError;
 
 #[instrument(
     parent = None, target = COMPONENT, name = "server.get_pow", skip_all,
-    fields(account_id = %params.account_id, api_key = ?params.api_key), err
+    fields(account_id = %params.account_id, api_key = ?params.api_key)
 )]
 pub async fn get_pow(
     State(server): State<ApiServer>,
     Query(params): Query<PowQueryParams>,
+) -> Result<Json<GetPowResponse>, PowRequestError> {
+    // Errors are logged here rather than with `#[instrument(err)]`, which would log every error at
+    // ERROR, including ones caused by the user's input.
+    build_pow(&server, params).await.inspect_err(PowRequestError::log)
+}
+
+async fn build_pow(
+    server: &ApiServer,
+    params: PowQueryParams,
 ) -> Result<Json<GetPowResponse>, PowRequestError> {
     let request = validate_pow_params(params)?;
     // Check the requested amount is below the maximum claimable
@@ -124,6 +133,19 @@ impl PowRequestError {
             Self::InvalidApiKey(_) => "Invalid API key".to_owned(),
             Self::AssetAmountTooBig(..) => self.to_string(),
             Self::FundingServiceError(error) => error.user_facing_error(),
+        }
+    }
+
+    /// Logs the error at a level that matches its cause.
+    ///
+    /// Requests the user can correct are logged at INFO, so they neither count as faults nor mark
+    /// the current span as failed. Must be called inside the request's span.
+    fn log(&self) {
+        match self {
+            Self::AccountError(_) | Self::InvalidApiKey(_) | Self::AssetAmountTooBig(..) => {
+                tracing::info!(target: COMPONENT, error = %self, "rejected invalid request");
+            },
+            Self::FundingServiceError(error) => error.log(),
         }
     }
 

@@ -85,8 +85,18 @@ impl FundingServiceClient {
 
     /// Requests a public P2ID note holding `amount` base units of the native asset and targeting
     /// `account_id`.
-    #[instrument(target = COMPONENT, name = "funding.request_funds", skip_all, err)]
+    #[instrument(target = COMPONENT, name = "funding.request_funds", skip_all)]
     pub async fn request_funds(
+        &self,
+        account_id: AccountId,
+        amount: u64,
+    ) -> Result<RequestFundsResponse, FundingServiceError> {
+        self.send_request_funds(account_id, amount)
+            .await
+            .inspect_err(FundingServiceError::log)
+    }
+
+    async fn send_request_funds(
         &self,
         account_id: AccountId,
         amount: u64,
@@ -213,6 +223,25 @@ impl FundingServiceError {
             | StatusCode::TOO_MANY_REQUESTS => StatusCode::SERVICE_UNAVAILABLE,
             StatusCode::REQUEST_TIMEOUT => StatusCode::GATEWAY_TIMEOUT,
             _ => StatusCode::BAD_GATEWAY,
+        }
+    }
+
+    /// Logs the error at a level that matches its cause. Must be called inside a span.
+    ///
+    /// - A request the service rejects as invalid can be corrected by the user: INFO.
+    /// - Running out of funds needs an operator but is not a fault: WARN.
+    /// - Anything else is a fault: ERROR, which also marks the current span as failed.
+    pub fn log(&self) {
+        match self {
+            Self::Rejected { status, .. } if *status == StatusCode::BAD_REQUEST => {
+                tracing::info!(target: COMPONENT, error = %self, "funding service rejected the request");
+            },
+            Self::InsufficientFunds(_) => {
+                tracing::warn!(target: COMPONENT, error = %self, "funding account is low on funds");
+            },
+            _ => {
+                tracing::error!(target: COMPONENT, error = %self, "funding service request failed");
+            },
         }
     }
 
