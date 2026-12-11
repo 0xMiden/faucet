@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Errors caused by invalid user input to `/get_tokens` and `/pow` (bad addresses, amounts, API keys or PoW challenges, rate limits) are now logged at INFO instead of ERROR and no longer mark the OpenTelemetry span as failed. A funding account low on funds is logged at WARN; funding service faults stay at ERROR ([#TBD](https://github.com/0xMiden/faucet/pull/TBD)).
+- Errors caused by invalid user input to `/get_tokens` and `/pow` (bad addresses, amounts, API keys or PoW challenges, rate limits) are now logged at INFO instead of ERROR and no longer mark the OpenTelemetry span as failed. Both endpoints reject zero amounts and requests targeting the funding account before processing proof of work. Upstream 400 responses and insufficient funding balances are logged at WARN. Other funding service failures are logged at ERROR ([#331](https://github.com/0xMiden/faucet/pull/331)).
 
 ## 0.18.0 (2026-11-17)
 
