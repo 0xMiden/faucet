@@ -138,6 +138,20 @@ impl ApiServer {
     pub(crate) fn compute_request_complexity(&self, base_units: u64) -> u64 {
         (base_units / self.metadata.base_amount) + 1
     }
+
+    fn validate_funding_request(
+        &self,
+        account_id: AccountId,
+        amount: u64,
+    ) -> Result<(), FundingRequestError> {
+        if amount == 0 {
+            return Err(FundingRequestError::ZeroAmount);
+        }
+        if account_id == self.metadata.funder_account_id.account_id {
+            return Err(FundingRequestError::TargetIsFundingAccount);
+        }
+        Ok(())
+    }
 }
 
 impl FromRef<ApiServer> for Metadata {
@@ -165,4 +179,90 @@ pub enum AccountError {
     ParseAddress(#[source] AddressError),
     #[error("account address is not an ID based")]
     AddressNotIdBased,
+}
+
+#[derive(Debug, thiserror::Error)]
+pub enum FundingRequestError {
+    #[error("requested amount must be greater than zero")]
+    ZeroAmount,
+    #[error("the recipient cannot be the funding account")]
+    TargetIsFundingAccount,
+}
+
+#[cfg(test)]
+mod tests {
+    use std::time::Duration;
+
+    use axum::extract::{Query, State};
+    use axum::http::StatusCode;
+    use axum::response::IntoResponse;
+    use miden_faucet_lib::FaucetId;
+    use miden_faucet_lib::requests::{GetTokensQueryParams, PowQueryParams};
+    use miden_protocol::address::NetworkId;
+    use miden_protocol::asset::FungibleAsset;
+    use miden_protocol::testing::account_id::ACCOUNT_ID_REGULAR_PUBLIC_ACCOUNT_IMMUTABLE_CODE;
+
+    use super::*;
+
+    #[tokio::test]
+    async fn both_endpoints_reject_invalid_funding_requests_before_pow() {
+        let funder = FaucetId::new(FungibleAsset::mock_issuer(), NetworkId::Testnet);
+        let recipient =
+            AccountId::try_from(ACCOUNT_ID_REGULAR_PUBLIC_ACCOUNT_IMMUTABLE_CODE).unwrap();
+        let interval = Duration::from_secs(60);
+        let server = ApiServer::new(
+            Metadata {
+                funder_account_id: funder.clone(),
+                decimals: 0,
+                explorer_url: None,
+                base_amount: 1,
+                token_amounts: vec![1],
+            },
+            AssetAmount::max(),
+            FundingServiceClient::new(Url::parse("http://127.0.0.1:1").unwrap(), interval).unwrap(),
+            [0; 32],
+            PoWRateLimiterConfig {
+                challenge_lifetime: interval,
+                cleanup_interval: interval,
+                growth_rate: 1.0,
+                baseline: 1,
+            },
+            &[],
+        );
+
+        for (account_id, amount, error) in [
+            (recipient.to_hex(), 0, FundingRequestError::ZeroAmount),
+            (funder.account_id.to_hex(), 1, FundingRequestError::TargetIsFundingAccount),
+            (funder.to_bech32(), 1, FundingRequestError::TargetIsFundingAccount),
+        ] {
+            let pow = get_pow(
+                State(server.clone()),
+                Query(PowQueryParams {
+                    account_id: account_id.clone(),
+                    amount,
+                    api_key: None,
+                }),
+            )
+            .await
+            .into_response();
+            let tokens = get_tokens(
+                State(server.clone()),
+                Query(GetTokensQueryParams {
+                    account_id,
+                    asset_amount: amount,
+                    challenge: String::new(),
+                    nonce: 0,
+                    api_key: None,
+                }),
+            )
+            .await
+            .into_response();
+
+            for response in [pow, tokens] {
+                assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+                let body = axum::body::to_bytes(response.into_body(), 1024).await.unwrap();
+                assert_eq!(body.as_ref(), error.to_string().as_bytes());
+            }
+        }
+    }
 }

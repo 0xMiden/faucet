@@ -10,7 +10,7 @@ use miden_protocol::address::{Address, AddressId};
 use tracing::instrument;
 
 use crate::COMPONENT;
-use crate::api::{AccountError, ApiServer};
+use crate::api::{AccountError, ApiServer, FundingRequestError};
 use crate::api_key::ApiKey;
 use crate::funding_service_client::FundingServiceError;
 
@@ -58,6 +58,8 @@ async fn mint(
 pub enum MintRequestError {
     #[error(transparent)]
     AccountError(#[from] AccountError),
+    #[error(transparent)]
+    FundingRequest(#[from] FundingRequestError),
     #[error("requested amount {0} exceeds the maximum claimable amount of {1}")]
     AssetAmountTooBig(AssetAmount, AssetAmount),
     #[error("requested amount {0} is not a valid asset amount")]
@@ -141,7 +143,8 @@ impl IntoResponse for GetTokenError {
 ///
 /// Returns an error if:
 ///   - the account ID is not a valid hex string
-///   - the asset amount is not one of the provided options
+///   - the recipient is the funding account
+///   - the asset amount is zero or exceeds the maximum claimable amount
 ///   - the API key is invalid
 ///   - the challenge is invalid
 ///   - the nonce doesn't solve the challenge
@@ -162,6 +165,8 @@ fn validate_get_tokens_params(
             })
     }
     .map_err(MintRequestError::AccountError)?;
+
+    server.validate_funding_request(account_id, params.asset_amount)?;
 
     let asset_amount =
         AssetAmount::new(params.asset_amount).map_err(MintRequestError::InvalidAssetAmount)?;

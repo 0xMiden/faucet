@@ -10,7 +10,7 @@ use miden_protocol::utils::ToHex;
 use tracing::{info_span, instrument};
 
 use crate::COMPONENT;
-use crate::api::{AccountError, ApiServer};
+use crate::api::{AccountError, ApiServer, FundingRequestError};
 use crate::api_key::ApiKey;
 use crate::funding_service_client::FundingServiceError;
 
@@ -35,6 +35,7 @@ async fn build_pow(
     params: PowQueryParams,
 ) -> Result<Json<GetPowResponse>, PowRequestError> {
     let request = validate_pow_params(params)?;
+    server.validate_funding_request(request.account_id, request.amount)?;
     // Check the requested amount is below the maximum claimable
     if request.amount > server.max_claimable_amount.base_units() {
         return Err(PowRequestError::AssetAmountTooBig(
@@ -117,6 +118,8 @@ fn validate_pow_params(params: PowQueryParams) -> Result<PowRequest, PowRequestE
 pub enum PowRequestError {
     #[error(transparent)]
     AccountError(#[from] AccountError),
+    #[error(transparent)]
+    FundingRequest(#[from] FundingRequestError),
     #[error("API key {0} failed to parse")]
     InvalidApiKey(String),
     #[error("requested amount {0} exceeds the maximum claimable amount of {1}")]
@@ -131,7 +134,7 @@ impl PowRequestError {
         match self {
             Self::AccountError(_) => "Please enter a valid recipient address".to_owned(),
             Self::InvalidApiKey(_) => "Invalid API key".to_owned(),
-            Self::AssetAmountTooBig(..) => self.to_string(),
+            Self::AssetAmountTooBig(..) | Self::FundingRequest(_) => self.to_string(),
             Self::FundingServiceError(error) => error.user_facing_error(),
         }
     }
@@ -142,7 +145,10 @@ impl PowRequestError {
     /// the current span as failed. Must be called inside the request's span.
     fn log(&self) {
         match self {
-            Self::AccountError(_) | Self::InvalidApiKey(_) | Self::AssetAmountTooBig(..) => {
+            Self::AccountError(_)
+            | Self::InvalidApiKey(_)
+            | Self::AssetAmountTooBig(..)
+            | Self::FundingRequest(_) => {
                 tracing::info!(target: COMPONENT, error = %self, "rejected invalid request");
             },
             Self::FundingServiceError(error) => error.log(),
