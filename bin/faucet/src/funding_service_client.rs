@@ -85,8 +85,18 @@ impl FundingServiceClient {
 
     /// Requests a public P2ID note holding `amount` base units of the native asset and targeting
     /// `account_id`.
-    #[instrument(target = COMPONENT, name = "funding.request_funds", skip_all, err)]
+    #[instrument(target = COMPONENT, name = "funding.request_funds", skip_all)]
     pub async fn request_funds(
+        &self,
+        account_id: AccountId,
+        amount: u64,
+    ) -> Result<RequestFundsResponse, FundingServiceError> {
+        self.send_request_funds(account_id, amount)
+            .await
+            .inspect_err(FundingServiceError::log)
+    }
+
+    async fn send_request_funds(
         &self,
         account_id: AccountId,
         amount: u64,
@@ -205,14 +215,32 @@ impl FundingServiceError {
         };
 
         match *status {
-            // A bad account ID, a zero amount, or an amount above the service's cap. The faucet
-            // checks its own cap first, so this is a request the user can correct.
+            // Preserve the upstream status for faucet clients.
             StatusCode::BAD_REQUEST => StatusCode::BAD_REQUEST,
             StatusCode::SERVICE_UNAVAILABLE
             | StatusCode::CONFLICT
             | StatusCode::TOO_MANY_REQUESTS => StatusCode::SERVICE_UNAVAILABLE,
             StatusCode::REQUEST_TIMEOUT => StatusCode::GATEWAY_TIMEOUT,
             _ => StatusCode::BAD_GATEWAY,
+        }
+    }
+
+    /// Logs the error at a level that matches its cause. Must be called inside a span.
+    ///
+    /// - An upstream 400 can indicate a mismatch with faucet validation: WARN.
+    /// - Running out of funds needs an operator but is not a fault: WARN.
+    /// - Anything else is a fault: ERROR, which also marks the current span as failed.
+    pub fn log(&self) {
+        match self {
+            Self::Rejected { status, .. } if *status == StatusCode::BAD_REQUEST => {
+                tracing::warn!(target: COMPONENT, error = %self, "funding service rejected the request");
+            },
+            Self::InsufficientFunds(_) => {
+                tracing::warn!(target: COMPONENT, error = %self, "funding account is low on funds");
+            },
+            _ => {
+                tracing::error!(target: COMPONENT, error = %self, "funding service request failed");
+            },
         }
     }
 
@@ -308,7 +336,7 @@ mod tests {
         assert_eq!(FundingServiceError::TimedOut.status_code(), StatusCode::GATEWAY_TIMEOUT);
     }
 
-    /// Only a rejection the user can act on carries the service's message through.
+    /// Only an upstream 400 carries the service's message through.
     #[test]
     fn only_bad_requests_expose_the_service_message() {
         assert_eq!(rejected(StatusCode::BAD_REQUEST).user_facing_error(), "nope");

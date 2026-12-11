@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Errors caused by invalid user input to `/get_tokens` and `/pow` (bad addresses, amounts, API keys or PoW challenges, rate limits) are now logged at INFO instead of ERROR and no longer mark the OpenTelemetry span as failed. Both endpoints reject zero amounts and requests targeting the funding account before processing proof of work. Upstream 400 responses and insufficient funding balances are logged at WARN. Other funding service failures are logged at ERROR ([#331](https://github.com/0xMiden/faucet/pull/331)).
+
 ## 0.18.0 (2026-11-17)
 
 - Updated the Miden dependencies: `miden-client` / `miden-client-cli` / `miden-client-sqlite-store` / `miden-protocol` / `miden-standards` / `miden-testing` / `miden-node-proto-build` to v0.18, and the frontend `@miden-sdk` dependencies to `0.18.0`. Bumped the workspace version to 0.18.0 ([#327](https://github.com/0xMiden/faucet/pull/327)).

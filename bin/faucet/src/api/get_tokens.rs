@@ -10,7 +10,7 @@ use miden_protocol::address::{Address, AddressId};
 use tracing::instrument;
 
 use crate::COMPONENT;
-use crate::api::{AccountError, ApiServer};
+use crate::api::{AccountError, ApiServer, FundingRequestError};
 use crate::api_key::ApiKey;
 use crate::funding_service_client::FundingServiceError;
 
@@ -18,7 +18,7 @@ use crate::funding_service_client::FundingServiceError;
 // ================================================================================================
 
 #[instrument(
-    parent = None, target = COMPONENT, name = "server.get_tokens", skip_all, err,
+    parent = None, target = COMPONENT, name = "server.get_tokens", skip_all,
     fields(
         account_id = %request.account_id,
         asset_amount = %request.asset_amount,
@@ -28,8 +28,17 @@ pub async fn get_tokens(
     State(server): State<ApiServer>,
     Query(request): Query<GetTokensQueryParams>,
 ) -> Result<Json<GetTokensResponse>, GetTokenError> {
+    // Errors are logged here rather than with `#[instrument(err)]`, which would log every error at
+    // ERROR, including ones caused by the user's input.
+    mint(&server, &request).await.inspect_err(GetTokenError::log)
+}
+
+async fn mint(
+    server: &ApiServer,
+    request: &GetTokensQueryParams,
+) -> Result<Json<GetTokensResponse>, GetTokenError> {
     let validated_request =
-        validate_get_tokens_params(&request, &server).map_err(GetTokenError::InvalidRequest)?;
+        validate_get_tokens_params(request, server).map_err(GetTokenError::InvalidRequest)?;
 
     let funding_response = server
         .funding_service
@@ -49,6 +58,8 @@ pub async fn get_tokens(
 pub enum MintRequestError {
     #[error(transparent)]
     AccountError(#[from] AccountError),
+    #[error(transparent)]
+    FundingRequest(#[from] FundingRequestError),
     #[error("requested amount {0} exceeds the maximum claimable amount of {1}")]
     AssetAmountTooBig(AssetAmount, AssetAmount),
     #[error("requested amount {0} is not a valid asset amount")]
@@ -92,13 +103,16 @@ impl GetTokenError {
         }
     }
 
-    /// Write a trace log for the error, if applicable.
-    fn trace(&self) {
+    /// Logs the error at a level that matches its cause.
+    ///
+    /// Requests the user can correct are logged at INFO, so they neither count as faults nor mark
+    /// the current span as failed. Must be called inside the request's span.
+    fn log(&self) {
         match self {
-            Self::InvalidRequest(_) => {},
-            Self::FundingServiceError(error) => {
-                tracing::error!(target: COMPONENT, %error, "funding service request failed");
+            Self::InvalidRequest(error) => {
+                tracing::info!(target: COMPONENT, %error, "rejected invalid request");
             },
+            Self::FundingServiceError(error) => error.log(),
         }
     }
 
@@ -118,7 +132,6 @@ impl GetTokenError {
 
 impl IntoResponse for GetTokenError {
     fn into_response(self) -> Response {
-        self.trace();
         (self.headers(), (self.status_code(), self.user_facing_error())).into_response()
     }
 }
@@ -130,7 +143,8 @@ impl IntoResponse for GetTokenError {
 ///
 /// Returns an error if:
 ///   - the account ID is not a valid hex string
-///   - the asset amount is not one of the provided options
+///   - the recipient is the funding account
+///   - the asset amount is zero or exceeds the maximum claimable amount
 ///   - the API key is invalid
 ///   - the challenge is invalid
 ///   - the nonce doesn't solve the challenge
@@ -151,6 +165,8 @@ fn validate_get_tokens_params(
             })
     }
     .map_err(MintRequestError::AccountError)?;
+
+    server.validate_funding_request(account_id, params.asset_amount)?;
 
     let asset_amount =
         AssetAmount::new(params.asset_amount).map_err(MintRequestError::InvalidAssetAmount)?;
