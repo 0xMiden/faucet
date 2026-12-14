@@ -7,7 +7,7 @@ use miden_faucet_lib::types::AssetAmount;
 use miden_protocol::account::AccountId;
 use miden_protocol::address::{Address, AddressId};
 use miden_protocol::utils::ToHex;
-use tracing::{info_span, instrument};
+use tracing::{Span, field, info_span};
 
 use crate::COMPONENT;
 use crate::api::{AccountError, ApiServer, FundingRequestError};
@@ -17,22 +17,17 @@ use crate::funding_service_client::FundingServiceError;
 // ENDPOINT
 // ================================================================================================
 
-#[instrument(
-    parent = None, target = COMPONENT, name = "server.get_pow", skip_all,
-    fields(account_id = %params.account_id, api_key = ?params.api_key)
-)]
 pub async fn get_pow(
     State(server): State<ApiServer>,
     Query(params): Query<PowQueryParams>,
 ) -> Result<Json<GetPowResponse>, PowRequestError> {
-    // Errors are logged here rather than with `#[instrument(err)]`, which would log every error at
-    // ERROR, including ones caused by the user's input.
-    build_pow(&server, params).await.inspect_err(PowRequestError::log)
+    Span::current().record("account_id", field::display(&params.account_id));
+    build_pow(&server, &params).await.inspect_err(PowRequestError::log)
 }
 
 async fn build_pow(
     server: &ApiServer,
-    params: PowQueryParams,
+    params: &PowQueryParams,
 ) -> Result<Json<GetPowResponse>, PowRequestError> {
     let request = validate_pow_params(params)?;
     server.validate_funding_request(request.account_id, request.amount)?;
@@ -86,7 +81,7 @@ pub struct PowRequest {
     pub api_key: ApiKey,
 }
 
-fn validate_pow_params(params: PowQueryParams) -> Result<PowRequest, PowRequestError> {
+fn validate_pow_params(params: &PowQueryParams) -> Result<PowRequest, PowRequestError> {
     let account_id = if params.account_id.starts_with("0x") {
         AccountId::from_hex(&params.account_id).map_err(AccountError::ParseId)
     } else {
@@ -104,7 +99,7 @@ fn validate_pow_params(params: PowQueryParams) -> Result<PowRequest, PowRequestE
         .as_deref()
         .map(ApiKey::decode)
         .transpose()
-        .map_err(|_| PowRequestError::InvalidApiKey(params.api_key.unwrap_or_default()))?
+        .map_err(|_| PowRequestError::InvalidApiKey)?
         .unwrap_or_default();
 
     Ok(PowRequest {
@@ -120,8 +115,8 @@ pub enum PowRequestError {
     AccountError(#[from] AccountError),
     #[error(transparent)]
     FundingRequest(#[from] FundingRequestError),
-    #[error("API key {0} failed to parse")]
-    InvalidApiKey(String),
+    #[error("Invalid API key")]
+    InvalidApiKey,
     #[error("requested amount {0} exceeds the maximum claimable amount of {1}")]
     AssetAmountTooBig(u64, AssetAmount),
     #[error(transparent)]
@@ -133,8 +128,9 @@ impl PowRequestError {
     fn user_facing_error(&self) -> String {
         match self {
             Self::AccountError(_) => "Please enter a valid recipient address".to_owned(),
-            Self::InvalidApiKey(_) => "Invalid API key".to_owned(),
-            Self::AssetAmountTooBig(..) | Self::FundingRequest(_) => self.to_string(),
+            Self::InvalidApiKey | Self::AssetAmountTooBig(..) | Self::FundingRequest(_) => {
+                self.to_string()
+            },
             Self::FundingServiceError(error) => error.user_facing_error(),
         }
     }
@@ -146,7 +142,7 @@ impl PowRequestError {
     fn log(&self) {
         match self {
             Self::AccountError(_)
-            | Self::InvalidApiKey(_)
+            | Self::InvalidApiKey
             | Self::AssetAmountTooBig(..)
             | Self::FundingRequest(_) => {
                 tracing::info!(target: COMPONENT, error = %self, "rejected invalid request");

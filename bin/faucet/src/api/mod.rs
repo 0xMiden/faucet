@@ -63,9 +63,8 @@ impl ApiServer {
         }
     }
 
-    /// Serves the faucet API endpoints.
-    pub async fn serve(self, url: Url) -> anyhow::Result<()> {
-        let app = Router::new()
+    fn router(self) -> Router {
+        Router::new()
             .route("/get_metadata", get(get_metadata))
             .route("/pow", get(get_pow))
             .route("/get_tokens", get(get_tokens))
@@ -82,8 +81,12 @@ impl ApiServer {
                             .allow_headers([http::header::CONTENT_TYPE]),
                     ),
             )
-            .with_state(self);
+            .layer(axum::middleware::from_fn(crate::logging::trace_request))
+            .with_state(self)
+    }
 
+    /// Serves the faucet API endpoints.
+    pub async fn serve(self, url: Url) -> anyhow::Result<()> {
         let listener = url
             .socket_addrs(|| None)
             .with_context(|| format!("failed to parse url {url}"))?;
@@ -93,7 +96,7 @@ impl ApiServer {
 
         tracing::info!(target: COMPONENT, address = %url, "API server started");
 
-        axum::serve(listener, app).await.map_err(Into::into)
+        axum::serve(listener, self.router()).await.map_err(Into::into)
     }
 
     /// Submits a challenge to the `PoW` instance.
@@ -204,22 +207,18 @@ mod tests {
 
     use super::*;
 
-    #[tokio::test]
-    async fn both_endpoints_reject_invalid_funding_requests_before_pow() {
-        let funder = FaucetId::new(FungibleAsset::mock_issuer(), NetworkId::Testnet);
-        let recipient =
-            AccountId::try_from(ACCOUNT_ID_REGULAR_PUBLIC_ACCOUNT_IMMUTABLE_CODE).unwrap();
+    fn test_server(funding_url: Url) -> ApiServer {
         let interval = Duration::from_secs(60);
-        let server = ApiServer::new(
+        ApiServer::new(
             Metadata {
-                funder_account_id: funder.clone(),
+                funder_account_id: FaucetId::new(FungibleAsset::mock_issuer(), NetworkId::Testnet),
                 decimals: 0,
                 explorer_url: None,
                 base_amount: 1,
                 token_amounts: vec![1],
             },
             AssetAmount::max(),
-            FundingServiceClient::new(Url::parse("http://127.0.0.1:1").unwrap(), interval).unwrap(),
+            FundingServiceClient::new(funding_url, interval).unwrap(),
             [0; 32],
             PoWRateLimiterConfig {
                 challenge_lifetime: interval,
@@ -228,7 +227,15 @@ mod tests {
                 baseline: 1,
             },
             &[],
-        );
+        )
+    }
+
+    #[tokio::test]
+    async fn both_endpoints_reject_invalid_funding_requests_before_pow() {
+        let server = test_server(Url::parse("http://127.0.0.1:1").unwrap());
+        let funder = &server.metadata.funder_account_id;
+        let recipient =
+            AccountId::try_from(ACCOUNT_ID_REGULAR_PUBLIC_ACCOUNT_IMMUTABLE_CODE).unwrap();
 
         for (account_id, amount, error) in [
             (recipient.to_hex(), 0, FundingRequestError::ZeroAmount),
@@ -264,5 +271,83 @@ mod tests {
                 assert_eq!(body.as_ref(), error.to_string().as_bytes());
             }
         }
+    }
+
+    #[tokio::test]
+    async fn exported_http_spans_distinguish_rejections_from_failures() {
+        use axum::body::Body;
+        use http::Request;
+        use opentelemetry::KeyValue;
+        use opentelemetry::trace::{SpanKind, Status, TracerProvider as _};
+        use opentelemetry_sdk::trace::{InMemorySpanExporter, SdkTracerProvider};
+        use tower::ServiceExt;
+        use tracing_subscriber::layer::SubscriberExt;
+        use tracing_subscriber::util::SubscriberInitExt;
+
+        use crate::testing::stub_funding_service::{STUB_MAX_AMOUNT, serve_stub_funding_service};
+
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = Url::parse(&format!("http://{}", listener.local_addr().unwrap())).unwrap();
+        tokio::spawn(serve_stub_funding_service(listener));
+        let app = test_server(url).router();
+
+        let exporter = InMemorySpanExporter::default();
+        let provider = SdkTracerProvider::builder().with_simple_exporter(exporter.clone()).build();
+        // With only one subscriber, tracing can cache a callsite as disabled if a parallel
+        // test hits it first. A second dispatch keeps interest checks local to each thread.
+        let _other = tracing::Dispatch::new(tracing::subscriber::NoSubscriber::default());
+        let _guard = tracing_subscriber::registry()
+            .with(tracing_opentelemetry::layer().with_tracer(provider.tracer("test")))
+            .set_default();
+
+        let recipient =
+            AccountId::try_from(ACCOUNT_ID_REGULAR_PUBLIC_ACCOUNT_IMMUTABLE_CODE).unwrap();
+        let overdraw =
+            format!("/pow?account_id={}&amount={}", recipient.to_hex(), STUB_MAX_AMOUNT + 1);
+        for (path, expected) in [
+            ("/get_tokens?api_key=secret", StatusCode::BAD_REQUEST),
+            ("/get_metadata", StatusCode::OK),
+            (overdraw.as_str(), StatusCode::SERVICE_UNAVAILABLE),
+        ] {
+            let request = Request::get(path).body(Body::empty()).unwrap();
+            assert_eq!(app.clone().oneshot(request).await.unwrap().status(), expected);
+        }
+
+        let spans = exporter.get_finished_spans().unwrap();
+        let span = |name: &str| spans.iter().find(|s| s.name == name).unwrap();
+        assert!(
+            spans
+                .iter()
+                .flat_map(|s| &s.attributes)
+                .all(|attr| !attr.value.as_str().contains("secret"))
+        );
+        for (name, route, status) in [
+            ("server.get_tokens", "/get_tokens", 400_i64),
+            ("server.get_metadata", "/get_metadata", 200),
+            ("server.get_pow", "/pow", 503),
+        ] {
+            let server = span(name);
+            assert_eq!(server.span_kind, SpanKind::Server);
+            assert!(server.attributes.contains(&KeyValue::new("http.request.method", "GET")));
+            assert!(server.attributes.contains(&KeyValue::new("http.route", route)));
+            assert!(
+                server.attributes.contains(&KeyValue::new("http.response.status_code", status))
+            );
+        }
+        assert_eq!(span("server.get_tokens").status, Status::Unset);
+        assert_eq!(span("server.get_metadata").status, Status::Unset);
+        let failure = span("server.get_pow");
+        assert!(matches!(failure.status, Status::Error { .. }));
+        assert!(failure.attributes.contains(&KeyValue::new("error.type", "503")));
+
+        // The second balance lookup uses the cached response.
+        let clients: Vec<_> = spans.iter().filter(|s| s.span_kind == SpanKind::Client).collect();
+        assert_eq!(clients.len(), 1);
+        assert_eq!(clients[0].parent_span_id, span("server.get_metadata").span_context.span_id());
+        assert!(
+            clients[0]
+                .attributes
+                .contains(&KeyValue::new("http.response.status_code", 200_i64))
+        );
     }
 }

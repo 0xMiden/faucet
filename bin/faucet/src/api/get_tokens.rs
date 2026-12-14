@@ -7,7 +7,7 @@ use miden_faucet_lib::types::{AssetAmount, AssetAmountError};
 use miden_pow_rate_limiter::ChallengeError;
 use miden_protocol::account::AccountId;
 use miden_protocol::address::{Address, AddressId};
-use tracing::instrument;
+use tracing::{Span, field};
 
 use crate::COMPONENT;
 use crate::api::{AccountError, ApiServer, FundingRequestError};
@@ -17,19 +17,13 @@ use crate::funding_service_client::FundingServiceError;
 // ENDPOINT
 // ================================================================================================
 
-#[instrument(
-    parent = None, target = COMPONENT, name = "server.get_tokens", skip_all,
-    fields(
-        account_id = %request.account_id,
-        asset_amount = %request.asset_amount,
-    )
-)]
 pub async fn get_tokens(
     State(server): State<ApiServer>,
     Query(request): Query<GetTokensQueryParams>,
 ) -> Result<Json<GetTokensResponse>, GetTokenError> {
-    // Errors are logged here rather than with `#[instrument(err)]`, which would log every error at
-    // ERROR, including ones caused by the user's input.
+    Span::current()
+        .record("account_id", field::display(&request.account_id))
+        .record("asset_amount", field::display(request.asset_amount));
     mint(&server, &request).await.inspect_err(GetTokenError::log)
 }
 
@@ -109,6 +103,12 @@ impl GetTokenError {
     /// the current span as failed. Must be called inside the request's span.
     fn log(&self) {
         match self {
+            Self::InvalidRequest(
+                MintRequestError::InvalidApiKey(_)
+                | MintRequestError::PowError(ChallengeError::InvalidDomain(_)),
+            ) => {
+                tracing::info!(target: COMPONENT, "rejected invalid API key");
+            },
             Self::InvalidRequest(error) => {
                 tracing::info!(target: COMPONENT, %error, "rejected invalid request");
             },
