@@ -188,11 +188,15 @@ When the faucet starts, it loads every API key in the file.
 
 ### OpenTelemetry
 
-Enable OpenTelemetry for production monitoring:
+Start the faucet with `--enable-otel` to export traces. Calls to the funding service's
+`/request-funds` and `/status` endpoints carry the active trace context. A cached status
+read makes no HTTP request.
 
-```bash
---enable-otel
-```
+To follow a token request across both services, enable tracing on the funding service and
+start it with `--http.trust-trace-context` on versions that support this option. Only enable
+it if callers are trusted or a proxy strips trace headers from untrusted requests.
+The funding service's `POST /request-funds` span should appear under the faucet's
+`funding.request_funds` span in the same trace.
 
 ## Configuration Example
 
