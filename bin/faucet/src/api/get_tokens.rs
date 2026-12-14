@@ -5,8 +5,6 @@ use axum::response::{IntoResponse, Response};
 use miden_faucet_lib::requests::{GetTokensQueryParams, GetTokensResponse, MintRequest};
 use miden_faucet_lib::types::{AssetAmount, AssetAmountError};
 use miden_pow_rate_limiter::ChallengeError;
-use miden_protocol::account::AccountId;
-use miden_protocol::address::{Address, AddressId};
 use tracing::{Span, field};
 
 use crate::COMPONENT;
@@ -89,6 +87,9 @@ impl GetTokenError {
             Self::InvalidRequest(MintRequestError::PowError(ChallengeError::RateLimited(
                 remaining,
             ))) => format!("Account is rate limited for {remaining} more seconds."),
+            Self::InvalidRequest(MintRequestError::AccountError(
+                error @ AccountError::WrongNetwork { .. },
+            )) => error.to_string(),
             Self::InvalidRequest(MintRequestError::AccountError(_)) => {
                 "Please enter a valid recipient address.".to_owned()
             },
@@ -142,7 +143,7 @@ impl IntoResponse for GetTokenError {
 /// # Errors
 ///
 /// Returns an error if:
-///   - the account ID is not a valid hex string
+///   - the account ID is not a valid hex string or bech32 address for this faucet's network
 ///   - the recipient is the funding account
 ///   - the asset amount is zero or exceeds the maximum claimable amount
 ///   - the API key is invalid
@@ -154,17 +155,7 @@ fn validate_get_tokens_params(
     params: &GetTokensQueryParams,
     server: &ApiServer,
 ) -> Result<MintRequest, MintRequestError> {
-    let account_id = if params.account_id.starts_with("0x") {
-        AccountId::from_hex(&params.account_id).map_err(AccountError::ParseId)
-    } else {
-        Address::decode(&params.account_id)
-            .map_err(AccountError::ParseAddress)
-            .and_then(|(_, address)| match address.id() {
-                AddressId::AccountId(account_id) => Ok(account_id),
-                _ => Err(AccountError::AddressNotIdBased),
-            })
-    }
-    .map_err(MintRequestError::AccountError)?;
+    let account_id = server.parse_recipient_account_id(&params.account_id)?;
 
     server.validate_funding_request(account_id, params.asset_amount)?;
 

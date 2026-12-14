@@ -9,6 +9,7 @@ use http::HeaderValue;
 use miden_faucet_lib::types::AssetAmount;
 use miden_pow_rate_limiter::{Challenge, ChallengeError, PoWRateLimiter, PoWRateLimiterConfig};
 use miden_protocol::account::AccountId;
+use miden_protocol::address::{Address, AddressId, NetworkId};
 use miden_protocol::errors::{AccountIdError, AddressError};
 use tokio::net::TcpListener;
 use tower::ServiceBuilder;
@@ -142,6 +143,26 @@ impl ApiServer {
         (base_units / self.metadata.base_amount) + 1
     }
 
+    fn parse_recipient_account_id(&self, input: &str) -> Result<AccountId, AccountError> {
+        if input.starts_with("0x") {
+            AccountId::from_hex(input).map_err(AccountError::ParseId)
+        } else {
+            let (network_id, address) =
+                Address::decode(input).map_err(AccountError::ParseAddress)?;
+            let expected = &self.metadata.funder_account_id.network_id;
+            if &network_id != expected {
+                return Err(AccountError::WrongNetwork {
+                    expected: expected.clone(),
+                    actual: network_id,
+                });
+            }
+            match address.id() {
+                AddressId::AccountId(account_id) => Ok(account_id),
+                _ => Err(AccountError::AddressNotIdBased),
+            }
+        }
+    }
+
     fn validate_funding_request(
         &self,
         account_id: AccountId,
@@ -182,6 +203,8 @@ pub enum AccountError {
     ParseAddress(#[source] AddressError),
     #[error("account address is not an ID based")]
     AddressNotIdBased,
+    #[error("recipient address network '{actual}' does not match faucet network '{expected}'")]
+    WrongNetwork { expected: NetworkId, actual: NetworkId },
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -271,6 +294,69 @@ mod tests {
                 assert_eq!(body.as_ref(), error.to_string().as_bytes());
             }
         }
+    }
+
+    #[tokio::test]
+    async fn both_endpoints_reject_bech32_addresses_from_other_networks() {
+        let server = test_server(Url::parse("http://127.0.0.1:1").unwrap());
+        let recipient =
+            AccountId::try_from(ACCOUNT_ID_REGULAR_PUBLIC_ACCOUNT_IMMUTABLE_CODE).unwrap();
+        let expected = NetworkId::Testnet;
+
+        for actual in [NetworkId::Mainnet, NetworkId::Devnet, NetworkId::new("mlcl").unwrap()] {
+            let wrong_address = Address::new(recipient).encode(actual.clone());
+            let expected_error =
+                AccountError::WrongNetwork { expected: expected.clone(), actual }.to_string();
+
+            let pow = get_pow(
+                State(server.clone()),
+                Query(PowQueryParams {
+                    account_id: wrong_address.clone(),
+                    amount: 1,
+                    api_key: None,
+                }),
+            )
+            .await
+            .into_response();
+            let tokens = get_tokens(
+                State(server.clone()),
+                Query(GetTokensQueryParams {
+                    account_id: wrong_address,
+                    asset_amount: 1,
+                    challenge: String::new(),
+                    nonce: 0,
+                    api_key: None,
+                }),
+            )
+            .await
+            .into_response();
+
+            for response in [pow, tokens] {
+                assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+                let body = axum::body::to_bytes(response.into_body(), 1024).await.unwrap();
+                assert_eq!(body.as_ref(), expected_error.as_bytes());
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn parse_recipient_account_id_accepts_matching_network_and_hex() {
+        let recipient =
+            AccountId::try_from(ACCOUNT_ID_REGULAR_PUBLIC_ACCOUNT_IMMUTABLE_CODE).unwrap();
+        let server = test_server(Url::parse("http://127.0.0.1:1").unwrap());
+
+        let testnet_bech32 = Address::new(recipient).encode(NetworkId::Testnet);
+        assert_eq!(server.parse_recipient_account_id(&testnet_bech32).unwrap(), recipient);
+        assert_eq!(server.parse_recipient_account_id(&recipient.to_hex()).unwrap(), recipient);
+
+        let mainnet_bech32 = Address::new(recipient).encode(NetworkId::Mainnet);
+        assert!(matches!(
+            server.parse_recipient_account_id(&mainnet_bech32),
+            Err(AccountError::WrongNetwork {
+                expected: NetworkId::Testnet,
+                actual: NetworkId::Mainnet,
+            })
+        ));
     }
 
     #[tokio::test]
