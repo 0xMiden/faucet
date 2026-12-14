@@ -5,7 +5,6 @@ use http::StatusCode;
 use miden_faucet_lib::requests::{GetPowResponse, PowQueryParams};
 use miden_faucet_lib::types::AssetAmount;
 use miden_protocol::account::AccountId;
-use miden_protocol::address::{Address, AddressId};
 use miden_protocol::utils::ToHex;
 use tracing::{Span, field, info_span};
 
@@ -29,7 +28,7 @@ async fn build_pow(
     server: &ApiServer,
     params: &PowQueryParams,
 ) -> Result<Json<GetPowResponse>, PowRequestError> {
-    let request = validate_pow_params(params)?;
+    let request = validate_pow_params(params, server)?;
     server.validate_funding_request(request.account_id, request.amount)?;
     // Check the requested amount is below the maximum claimable
     if request.amount > server.max_claimable_amount.base_units() {
@@ -81,18 +80,11 @@ pub struct PowRequest {
     pub api_key: ApiKey,
 }
 
-fn validate_pow_params(params: &PowQueryParams) -> Result<PowRequest, PowRequestError> {
-    let account_id = if params.account_id.starts_with("0x") {
-        AccountId::from_hex(&params.account_id).map_err(AccountError::ParseId)
-    } else {
-        Address::decode(&params.account_id)
-            .map_err(AccountError::ParseAddress)
-            .and_then(|(_, address)| match address.id() {
-                AddressId::AccountId(account_id) => Ok(account_id),
-                _ => Err(AccountError::AddressNotIdBased),
-            })
-    }
-    .map_err(PowRequestError::AccountError)?;
+fn validate_pow_params(
+    params: &PowQueryParams,
+    server: &ApiServer,
+) -> Result<PowRequest, PowRequestError> {
+    let account_id = server.parse_recipient_account_id(&params.account_id)?;
 
     let api_key = params
         .api_key
@@ -127,6 +119,7 @@ impl PowRequestError {
     /// Take care to not expose internal errors here.
     fn user_facing_error(&self) -> String {
         match self {
+            Self::AccountError(error @ AccountError::WrongNetwork { .. }) => error.to_string(),
             Self::AccountError(_) => "Please enter a valid recipient address".to_owned(),
             Self::InvalidApiKey | Self::AssetAmountTooBig(..) | Self::FundingRequest(_) => {
                 self.to_string()
