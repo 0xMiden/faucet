@@ -2,7 +2,7 @@ use axum::Json;
 use axum::extract::State;
 use miden_faucet_lib::FaucetId;
 use serde::Serialize;
-use tracing::{instrument, warn};
+use tracing::warn;
 use url::Url;
 
 use crate::COMPONENT;
@@ -23,7 +23,6 @@ pub struct Metadata {
 // ENDPOINT
 // ================================================================================================
 
-#[instrument(parent = None, target = COMPONENT, name = "server.get_metadata", skip_all)]
 pub async fn get_metadata(State(server): State<ApiServer>) -> Json<GetMetadataResponse> {
     // The balance is read per request so the page shows what is left right now. A funding service
     // that cannot be reached leaves it out rather than failing the whole page.

@@ -47,6 +47,7 @@ tracing               = { workspace = true }
 tracing-opentelemetry = { workspace = true }
 tracing-subscriber    = { workspace = true }
 url                   = { workspace = true }
+uuid                  = { workspace = true }
 
 [dev-dependencies]
 fantoccini      = { version = "0.22" }
@@ -54,7 +55,6 @@ miden-protocol  = { features = ["testing"], workspace = true }
 miden-standards = { workspace = true }
 prost           = { version = "0.14" }
 tokio           = { features = ["macros", "process"], workspace = true }
-uuid            = { workspace = true }
 
 [build-dependencies]
 brotli = { version = "8" }

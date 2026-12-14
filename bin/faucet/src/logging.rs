@@ -2,14 +2,23 @@ use std::str::FromStr;
 use std::sync::OnceLock;
 
 use anyhow::Result;
+use axum::extract::{MatchedPath, Request};
+use axum::middleware::Next;
+use axum::response::Response;
+use opentelemetry::KeyValue;
 use opentelemetry::trace::TracerProvider as _;
 use opentelemetry_otlp::WithTonicConfig;
+use opentelemetry_sdk::Resource;
 use opentelemetry_sdk::propagation::TraceContextPropagator;
 use opentelemetry_sdk::trace::SdkTracerProvider;
 use tracing::subscriber::Subscriber;
+use tracing::{Instrument, Span, field};
 use tracing_opentelemetry::OpenTelemetryLayer;
 use tracing_subscriber::layer::{Filter, SubscriberExt};
 use tracing_subscriber::{Layer, Registry};
+use uuid::Uuid;
+
+use crate::COMPONENT;
 
 /// Global tracer provider for flushing traces on panic.
 ///
@@ -113,7 +122,21 @@ fn init_tracer_provider() -> Result<SdkTracerProvider> {
         .with_tls_config(tonic::transport::ClientTlsConfig::new().with_native_roots())
         .build()?;
 
-    Ok(opentelemetry_sdk::trace::SdkTracerProvider::builder()
+    let instance = std::env::var("HOSTNAME").ok().filter(|host| !host.is_empty()).map_or_else(
+        || Uuid::new_v4().to_string(),
+        |host| format!("{host}:{}", std::process::id()),
+    );
+    let faucet = Resource::builder_empty()
+        .with_attributes([
+            KeyValue::new("service.version", env!("CARGO_PKG_VERSION")),
+            KeyValue::new("service.instance.id", instance),
+        ])
+        .build();
+
+    Ok(SdkTracerProvider::builder()
+        .with_resource(faucet)
+        // Merge SDK defaults last so operator-supplied resource attributes take precedence.
+        .with_resource(Resource::builder().build())
         .with_batch_exporter(exporter)
         .build())
 }
@@ -163,4 +186,46 @@ fn env_or_default_filter<S>() -> Box<dyn Filter<S> + Send + Sync + 'static> {
             )
         },
     }
+}
+
+/// Traces the final HTTP response, including requests rejected before the handler runs.
+///
+/// Only matched route templates are safe to export. Raw URLs can contain API keys.
+pub(crate) async fn trace_request(request: Request, next: Next) -> Response {
+    let method = match request.method().as_str() {
+        method @ ("GET" | "HEAD" | "POST" | "PUT" | "DELETE" | "CONNECT" | "OPTIONS" | "TRACE"
+        | "PATCH") => method,
+        _ => "_OTHER",
+    };
+    let route = request.extensions().get::<MatchedPath>().map(MatchedPath::as_str);
+    let name = match route {
+        Some("/get_tokens") => "server.get_tokens",
+        Some("/get_metadata") => "server.get_metadata",
+        Some("/pow") => "server.get_pow",
+        Some(path) => path,
+        None => method,
+    };
+    let span = tracing::info_span!(
+        target: COMPONENT, parent: None, "http.request",
+        otel.name = name,
+        otel.kind = "server",
+        http.request.method = method,
+        http.route = route,
+        http.response.status_code = field::Empty,
+        otel.status_code = field::Empty,
+        error.type = field::Empty,
+        account_id = field::Empty,
+        asset_amount = field::Empty,
+    );
+    let response = next.run(request).instrument(span.clone()).await;
+    let status = response.status();
+    span.record("http.response.status_code", i64::from(status.as_u16()));
+    if status.is_server_error() {
+        record_http_error(&span, status.as_str());
+    }
+    response
+}
+
+pub(crate) fn record_http_error(span: &Span, error_type: &str) {
+    span.record("error.type", error_type).record("otel.status_code", "ERROR");
 }

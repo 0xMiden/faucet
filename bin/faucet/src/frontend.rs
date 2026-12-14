@@ -36,7 +36,8 @@ pub async fn serve_frontend(url: Url, api_public_url: Url, node_url: String) -> 
         .route("/assets/miden_client_web.wasm", get(get_miden_client_web_wasm))
         .route("/config.json", get(config_json))
         .layer(CompressionLayer::new())
-        .fallback(get(get_not_found_html));
+        .fallback(get(get_not_found_html))
+        .layer(axum::middleware::from_fn(crate::logging::trace_request));
 
     let listener = url
         .socket_addrs(|| None)

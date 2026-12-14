@@ -16,6 +16,7 @@ use tracing::instrument;
 use url::Url;
 
 use crate::COMPONENT;
+use crate::logging::record_http_error;
 
 // CLIENT
 // ================================================================================================
@@ -55,6 +56,25 @@ impl FundingServiceClient {
             return Ok(status);
         }
 
+        let status = self.fetch_status().await?;
+        *self.lock_status_cache() = Some((Instant::now(), status.clone()));
+
+        Ok(status)
+    }
+
+    #[instrument(
+        target = COMPONENT, name = "funding.status", skip_all,
+        fields(
+            otel.kind = "client",
+            http.request.method = "GET",
+            server.address = self.url.host_str(),
+            server.port = self.url.port_or_known_default(),
+            http.response.status_code,
+            otel.status_code,
+            error.type,
+        )
+    )]
+    async fn fetch_status(&self) -> Result<FundingServiceStatus, FundingServiceError> {
         let response = self
             .client
             .get(self.endpoint("status"))
@@ -62,10 +82,7 @@ impl FundingServiceClient {
             .await
             .map_err(FundingServiceError::from_transport)?;
 
-        let status: FundingServiceStatus = Self::parse(response).await?;
-        *self.lock_status_cache() = Some((Instant::now(), status.clone()));
-
-        Ok(status)
+        Self::parse(response).await
     }
 
     /// The last status read, while it is younger than [`STATUS_CACHE_LIFETIME`].
@@ -85,7 +102,18 @@ impl FundingServiceClient {
 
     /// Requests a public P2ID note holding `amount` base units of the native asset and targeting
     /// `account_id`.
-    #[instrument(target = COMPONENT, name = "funding.request_funds", skip_all)]
+    #[instrument(
+        target = COMPONENT, name = "funding.request_funds", skip_all,
+        fields(
+            otel.kind = "client",
+            http.request.method = "POST",
+            server.address = self.url.host_str(),
+            server.port = self.url.port_or_known_default(),
+            http.response.status_code,
+            otel.status_code,
+            error.type,
+        )
+    )]
     pub async fn request_funds(
         &self,
         account_id: AccountId,
@@ -122,9 +150,16 @@ impl FundingServiceClient {
         response: reqwest::Response,
     ) -> Result<T, FundingServiceError> {
         let status = response.status();
+        let span = tracing::Span::current();
+        span.record("http.response.status_code", i64::from(status.as_u16()));
         if status.is_success() {
-            return response.json().await.map_err(|_| FundingServiceError::MalformedResponse);
+            return response.json().await.map_err(|_| {
+                record_http_error(&span, "decode");
+                FundingServiceError::MalformedResponse
+            });
         }
+
+        record_http_error(&span, status.as_str());
 
         let message = response
             .json::<ErrorResponse>()
@@ -198,8 +233,10 @@ impl FundingServiceError {
     /// Classifies a failure that happened before a response arrived.
     fn from_transport(error: reqwest::Error) -> Self {
         if error.is_timeout() {
+            record_http_error(&tracing::Span::current(), "timeout");
             Self::TimedOut
         } else {
+            record_http_error(&tracing::Span::current(), "transport");
             Self::TransportError(error)
         }
     }
