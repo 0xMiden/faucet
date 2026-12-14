@@ -3,16 +3,18 @@
 //! The funding service holds the chain's native asset and creates a public P2ID note for every
 //! request.
 
+use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use anyhow::Context;
-use axum::http::StatusCode;
+use axum::http::{Method, StatusCode};
 use miden_protocol::account::AccountId;
 use miden_protocol::note::Note;
 use miden_protocol::utils::serde::Deserializable;
 use serde::Deserialize;
-use tracing::instrument;
+use tracing::{Span, instrument};
+use tracing_opentelemetry::OpenTelemetrySpanExt;
 use url::Url;
 
 use crate::COMPONENT;
@@ -56,8 +58,7 @@ impl FundingServiceClient {
         }
 
         let response = self
-            .client
-            .get(self.endpoint("status"))
+            .request(Method::GET, "status")
             .send()
             .await
             .map_err(FundingServiceError::from_transport)?;
@@ -102,8 +103,7 @@ impl FundingServiceClient {
         amount: u64,
     ) -> Result<RequestFundsResponse, FundingServiceError> {
         let response = self
-            .client
-            .post(self.endpoint("request-funds"))
+            .request(Method::POST, "request-funds")
             .json(&serde_json::json!({ "account_id": account_id.to_hex(), "amount": amount }))
             .send()
             .await
@@ -112,9 +112,20 @@ impl FundingServiceClient {
         Self::parse(response).await
     }
 
-    /// Appends `path` to the service's base URL.
-    fn endpoint(&self, path: &str) -> String {
-        format!("{}/{path}", self.url.as_str().trim_end_matches('/'))
+    /// Builds a funding service request with the current span's trace context, if available.
+    fn request(&self, method: Method, path: &str) -> reqwest::RequestBuilder {
+        let url = format!("{}/{path}", self.url.as_str().trim_end_matches('/'));
+        let mut request = self.client.request(method, url);
+        let mut headers = HashMap::new();
+        opentelemetry::global::get_text_map_propagator(|propagator| {
+            propagator.inject_context(&Span::current().context(), &mut headers);
+        });
+        for (name, value) in headers {
+            if !value.is_empty() {
+                request = request.header(name, value);
+            }
+        }
+        request
     }
 
     /// Deserializes a successful response, or turns a failed one into a [`FundingServiceError`].
