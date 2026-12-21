@@ -1248,9 +1248,9 @@ dependencies = [
 
 [[package]]
 name = "curve25519-dalek"
-version = "5.0.0"
+version = "5.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b5eed333089e2e1c1ac8c6c0398e5e2497b4c9926ca6d0365ed1e099afa5bc23"
+checksum = "94c1aa5a9b7626ed65ac0cf5ea9d4f1547af89017fbac20bd4de40022fff516f"
 dependencies = [
  "cfg-if",
  "cpufeatures 0.3.1",
@@ -1483,12 +1483,6 @@ dependencies = [
  "quote",
  "syn 3.0.6",
 ]
-
-[[package]]
-name = "dissimilar"
-version = "1.0.11"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "aeda16ab4059c5fd2a83f2b9c9e9c981327b18aa8e3b313f7e6563799d4f093e"
 
 [[package]]
 name = "document-features"
@@ -2021,12 +2015,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e629b9b98ef3dd8afe6ca2bd0f89306cec16d43d907889945bc5d6687f2f13c7"
 
 [[package]]
-name = "glob"
-version = "0.3.4"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e4eba85ea1d0a966a983acd07deee566e67395d2d96b6fb39e62b5a833f1eb0b"
-
-[[package]]
 name = "gloo-timers"
 version = "0.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2094,11 +2082,11 @@ dependencies = [
 
 [[package]]
 name = "hashlink"
-version = "0.10.0"
+version = "0.12.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7382cf6263419f2d8df38c55d7da83da5c18aef87fc7a7fc1fb1e344edfe14c1"
+checksum = "8fe4badf6aa94b0c8888a01da97c6c5b5757556ca683880f3bc77ff3ca3d2aae"
 dependencies = [
- "hashbrown 0.15.5",
+ "hashbrown 0.17.1",
 ]
 
 [[package]]
@@ -2574,12 +2562,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "indenter"
-version = "0.3.4"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "964de6e86d545b246d84badc0fef527924ace5134f30641c203ef52ba83f58d5"
-
-[[package]]
 name = "indexmap"
 version = "1.9.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2869,9 +2851,9 @@ dependencies = [
 
 [[package]]
 name = "libsqlite3-sys"
-version = "0.35.0"
+version = "0.40.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "133c182a6a2c87864fe97778797e46c7e999672690dc9fa3ee8e241aa4a9c13f"
+checksum = "b06e69070b7e12262b0cd90832f0a7396f142a2b330181255562decf9f0c6215"
 dependencies = [
  "cc",
  "pkg-config",
@@ -3035,23 +3017,24 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98"
 
 [[package]]
-name = "miden-ace-codegen"
-version = "0.36.3"
+name = "miden-ace"
+version = "1.0.0-rc.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "02fa5b37608f41ce05ec731a5d3cb9deb841ebdd6b79f0c4780e6c4eb10ca2fb"
+checksum = "e10674117e680f017e0bd62234e49c921dcc0a84f9e788cb8c95173206014312"
 dependencies = [
  "miden-constraint-compiler",
  "miden-core",
  "miden-crypto",
- "miden-field",
+ "miden-stark",
+ "p3-dft",
  "thiserror 2.0.21",
 ]
 
 [[package]]
 name = "miden-agglayer"
-version = "0.18.0"
+version = "1.0.0-rc.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2fef4ff093c5b6e4d0f4f86da5dc7165a14ec4476f80014fbd5d1ea1e2d2a8ff"
+checksum = "78abc2816e3a129a607867811b0ef68393786c3ab991129831574fde76ec11f7"
 dependencies = [
  "alloy-sol-types",
  "fs-err",
@@ -3065,6 +3048,7 @@ dependencies = [
  "miden-protocol-build-utils",
  "miden-standards",
  "miden-utils-sync",
+ "rand 0.10.3",
  "serde",
  "serde_json",
  "thiserror 2.0.21",
@@ -3072,27 +3056,47 @@ dependencies = [
 
 [[package]]
 name = "miden-air"
-version = "0.36.3"
+version = "1.0.0-rc.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "77a4d309b57e4e003a368ff0c7e231767247cd07d7cac32002bf6b02b10fbc2d"
+checksum = "6c7b7d0f94a9c6c07786be463ee1be0fbfbcca354dad7cb914e4cbcb10def1a9"
 dependencies = [
- "miden-ace-codegen",
+ "miden-ace",
+ "miden-air-definitions",
+ "miden-constraint-compiler",
  "miden-core",
  "miden-crypto",
+ "miden-stark",
+ "p3-challenger",
+ "p3-field",
+ "p3-security",
+]
+
+[[package]]
+name = "miden-air-definitions"
+version = "1.0.0-rc.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b7aed0cffc9dde7bb6ea6ccc46e0caf2902a90d449739671e232a7b8eec8c0e2"
+dependencies = [
+ "miden-ace",
+ "miden-core",
+ "miden-crypto",
+ "miden-precompiles",
+ "miden-stark",
  "miden-utils-indexing",
+ "miden-utils-sync",
+ "p3-challenger",
  "p3-field",
  "p3-security",
  "proptest",
- "rand 0.10.3",
+ "ruint",
  "thiserror 2.0.21",
- "tracing",
 ]
 
 [[package]]
 name = "miden-assembly"
-version = "0.36.3"
+version = "1.0.0-rc.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "29b7cb5949b6663fd224ffa8f3f09ca84e60b77cf7a17f317e151ffa8676b920"
+checksum = "f0239c5f9db9ca34b1a5886bf992fc0e4efe3b31dd2abc0b9ae5be031fa3e25a"
 dependencies = [
  "env_logger",
  "log",
@@ -3101,6 +3105,7 @@ dependencies = [
  "miden-mast-package",
  "miden-package-registry",
  "miden-project",
+ "miden-utils-diagnostics",
  "proptest",
  "smallvec",
  "thiserror 2.0.21",
@@ -3108,9 +3113,9 @@ dependencies = [
 
 [[package]]
 name = "miden-assembly-syntax"
-version = "0.36.3"
+version = "1.0.0-rc.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b2efad40112e19442d726256c4fd5224169fa019a68f891dfa2e6d23b9572c5a"
+checksum = "c0d71e087bb1b11972c1bd7b377e966384aea7a8652c9866b4a56f845363b22b"
 dependencies = [
  "env_logger",
  "log",
@@ -3131,9 +3136,9 @@ dependencies = [
 
 [[package]]
 name = "miden-assembly-syntax-cst"
-version = "0.36.3"
+version = "1.0.0-rc.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e440f87cfa90508953b0877342d117ed0d748c93a9b79070880460a6250149f4"
+checksum = "282aa6486c4611f307c11e2e0c99b1cd7b7057008b75104a7e62415b063cbd70"
 dependencies = [
  "miden-debug-types",
  "miden-rowan",
@@ -3142,9 +3147,9 @@ dependencies = [
 
 [[package]]
 name = "miden-block-prover"
-version = "0.18.0"
+version = "1.0.0-rc.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0465123a03fedf7d231203a3c48ca0cd3e57b8d6af1d1fbdf6c1fa2e421cbfb6"
+checksum = "087379fcc4eb58bee3b2416dfdb498ef48ece8ce2068382401b776b7094c53e1"
 dependencies = [
  "miden-processor",
  "miden-protocol",
@@ -3154,19 +3159,19 @@ dependencies = [
 
 [[package]]
 name = "miden-client"
-version = "0.18.0"
+version = "1.0.0-rc.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5ffbfb396cf9a30ccfc4b929c998939826c80358a9891d180915d1c3ba2afde5"
+checksum = "7fc8b75b04c5be190dd299ceb74da4aaaabb66a23d490b925b81926f569af74f"
 dependencies = [
  "anyhow",
  "async-trait",
- "chrono",
  "futures",
  "getrandom 0.3.4",
- "gloo-timers",
  "miden-agglayer",
  "miden-assembly-syntax",
- "miden-node-proto-build",
+ "miden-client-core",
+ "miden-client-grpc",
+ "miden-client-proto",
  "miden-objects",
  "miden-processor",
  "miden-protocol",
@@ -3175,9 +3180,6 @@ dependencies = [
  "miden-tx",
  "miden-tx-batch",
  "miden-usdcx",
- "miette",
- "prost",
- "prost-types",
  "rand 0.10.3",
  "rand_chacha 0.10.0",
  "serde",
@@ -3185,21 +3187,17 @@ dependencies = [
  "tempfile",
  "thiserror 2.0.21",
  "tokio",
- "tonic",
- "tonic-health",
- "tonic-prost",
- "tonic-prost-build",
- "tonic-web-wasm-client",
  "tracing",
  "uuid",
 ]
 
 [[package]]
 name = "miden-client-cli"
-version = "0.18.0"
+version = "1.0.0-rc.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "60a5896a54b1d909bcd92f46f1ff890624d3e1217d1a5f7ababb7092738cdf05"
+checksum = "0e9cd71ec17b19e08a287984495cd1806922510f158e8e85e666b55f895657a0"
 dependencies = [
+ "chrono",
  "clap",
  "comfy-table",
  "dirs",
@@ -3209,6 +3207,7 @@ dependencies = [
  "miette",
  "rand 0.10.3",
  "serde",
+ "serde_json",
  "thiserror 2.0.21",
  "tokio",
  "toml 0.9.12+spec-1.1.0",
@@ -3217,12 +3216,54 @@ dependencies = [
 ]
 
 [[package]]
-name = "miden-client-proto"
-version = "0.18.0"
+name = "miden-client-core"
+version = "1.0.0-rc.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "44ed70cdcb24294facc24044db2e2f9d68245f332de8e3f0aa28514f403651d5"
+checksum = "0884e42517bf0c9680465eb0c363694e8231a9de5df8b41bbdd049b43a64cbaf"
 dependencies = [
- "miden-client",
+ "async-trait",
+ "chrono",
+ "futures",
+ "miden-objects",
+ "miden-protocol",
+ "miden-standards",
+ "rand 0.10.3",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "miden-client-grpc"
+version = "1.0.0-rc.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "42fa3dd9f114608074957bb8d6f5230253b2ff46c211abbe72d28fcce99e98ae"
+dependencies = [
+ "async-trait",
+ "futures",
+ "gloo-timers",
+ "miden-client-core",
+ "miden-node-proto-build",
+ "miden-objects",
+ "miden-protocol",
+ "miette",
+ "prost",
+ "thiserror 2.0.21",
+ "tokio",
+ "tonic",
+ "tonic-health",
+ "tonic-prost",
+ "tonic-prost-build",
+ "tonic-types",
+ "tonic-web-wasm-client",
+ "tracing",
+]
+
+[[package]]
+name = "miden-client-proto"
+version = "1.0.0-rc.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4a47972c767f605cde7772db6b84f72c36e6a0a4c2bc9cdba55e90df2b86c781"
+dependencies = [
+ "miden-client-core",
  "miden-objects",
  "miden-protocol",
  "prost",
@@ -3233,16 +3274,16 @@ dependencies = [
 
 [[package]]
 name = "miden-client-sqlite-store"
-version = "0.18.0"
+version = "1.0.0-rc.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8fdbc3b0b216871a18aa011030ef6335f10a31331e000d77d1e6ca3202766250"
+checksum = "3492df5ce26ef86faba20f0378517078dde1eb4c274350ff2b033d072d2ea7f6"
 dependencies = [
  "anyhow",
  "async-trait",
  "chrono",
  "deadpool",
  "deadpool-sync",
- "miden-client",
+ "miden-client-core",
  "miden-client-proto",
  "miden-protocol",
  "rusqlite",
@@ -3254,19 +3295,20 @@ dependencies = [
 
 [[package]]
 name = "miden-constraint-compiler"
-version = "0.36.3"
+version = "1.0.0-rc.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7832a69411ad47da08e2162c861443d7704283f34c5f5c8123ac3a25f4fddd2d"
+checksum = "5e53ed862fe4068e88a1da61cea1060139f4c713d7d252ce72f98f4ec58d7934"
 dependencies = [
  "miden-core",
  "miden-crypto",
+ "miden-stark",
 ]
 
 [[package]]
 name = "miden-core"
-version = "0.36.3"
+version = "1.0.0-rc.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "dfc7a8d1112fbb5b06356a6d19026a47f1f115f1e652a1e770c57e7dec2e528c"
+checksum = "25cb0b38ff3fdb46ad9b8b905c470410d27ce156b0dbaaf637dbadce4e3a33d1"
 dependencies = [
  "derive_more",
  "log",
@@ -3277,15 +3319,16 @@ dependencies = [
  "miden-utils-core-derive",
  "miden-utils-indexing",
  "miden-utils-sync",
+ "p3-matrix",
  "proptest",
  "thiserror 2.0.21",
 ]
 
 [[package]]
 name = "miden-core-lib"
-version = "0.36.3"
+version = "1.0.0-rc.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c990c9485921540403b4237cc0543e41ae16fd944760a76381b6d19dab5aac69"
+checksum = "1635c098fb3eabd93d93dd8d3562bc1be90d07f53c8bd925b9c94cc343c19c4b"
 dependencies = [
  "env_logger",
  "fs-err",
@@ -3299,14 +3342,16 @@ dependencies = [
  "miden-precompiles",
  "miden-processor",
  "miden-utils-sync",
+ "p256",
+ "rand 0.10.3",
  "thiserror 2.0.21",
 ]
 
 [[package]]
 name = "miden-core-lib-codegen"
-version = "0.36.3"
+version = "1.0.0-rc.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ecc0e99cc085e7d25f1821b946e58dc7e134fbf2787fc70794e3e50b7a6af9fd"
+checksum = "4e97e29412e94c0f27a01104b5fc3a06f79d34e4581b7328f8504d69e7248a40"
 dependencies = [
  "miden-core",
  "miden-precompiles",
@@ -3315,9 +3360,9 @@ dependencies = [
 
 [[package]]
 name = "miden-crypto"
-version = "0.36.3"
+version = "1.0.0-rc.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e2de55926165fb47a94e3414b0124b196b57ad502f288bbd20644ce1d96c2e09"
+checksum = "d5c50ed619ec808b9e3a72787f42be8f023a243f99e32cab471275901d082301"
 dependencies = [
  "blake3",
  "cc",
@@ -3330,17 +3375,15 @@ dependencies = [
  "k256",
  "miden-crypto-derive",
  "miden-field",
- "miden-lifted-stark",
  "miden-serde-utils",
  "num",
  "num-complex",
  "once_cell",
  "p3-blake3",
  "p3-challenger",
- "p3-dft",
+ "p3-field",
  "p3-goldilocks",
  "p3-keccak",
- "p3-matrix",
  "p3-maybe-rayon",
  "p3-symmetric",
  "p3-util",
@@ -3358,9 +3401,9 @@ dependencies = [
 
 [[package]]
 name = "miden-crypto-derive"
-version = "0.36.3"
+version = "1.0.0-rc.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9f150dacba6a4a97b31fcee23c8c8be9d2af42852d3815d4e232f80667055406"
+checksum = "9db24c8916509aad58fdff2d5f35fa6958979214fdaab8f26644e3ae7c626ff4"
 dependencies = [
  "quote",
  "syn 2.0.119",
@@ -3368,14 +3411,13 @@ dependencies = [
 
 [[package]]
 name = "miden-debug-types"
-version = "0.36.3"
+version = "1.0.0-rc.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c89e362403ce7b2da165bb0414d72f69f04df0b2aeb44a9d80d3ce7e9f0ed38a"
+checksum = "5c9b650691b281cd585daaec438c16cbf5ec83ebbbd4f63eabb4b7cfcdc53a64"
 dependencies = [
  "memchr",
  "miden-crypto",
  "miden-formatting",
- "miden-miette",
  "miden-utils-indexing",
  "miden-utils-sync",
  "paste",
@@ -3458,9 +3500,9 @@ dependencies = [
 
 [[package]]
 name = "miden-field"
-version = "0.36.3"
+version = "1.0.0-rc.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1c367f629ff580f6ef25c8f8b2874bf2d233e3b60083c6cd10793d521fd889be"
+checksum = "7683b2a765cc62b1f0e42728a27ae34597e9695fe060fb58c183ec966b8eeae6"
 dependencies = [
  "miden-serde-utils",
  "num-bigint 0.5.1",
@@ -3486,47 +3528,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "miden-lifted-air"
-version = "0.36.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2e678336372447dc5802237285edacd9ed1bbf2b73eee9477978d487c3bb07cc"
-dependencies = [
- "p3-air",
- "p3-challenger",
- "p3-field",
- "p3-matrix",
- "p3-util",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "miden-lifted-stark"
-version = "0.36.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a4483e53d2836bcecf3d9008a0cfa5852abf2d7d3288be1256d2d43512b88c8b"
-dependencies = [
- "miden-lifted-air",
- "miden-stark-transcript",
- "miden-stateful-hasher",
- "p3-challenger",
- "p3-dft",
- "p3-field",
- "p3-goldilocks",
- "p3-matrix",
- "p3-maybe-rayon",
- "p3-symmetric",
- "p3-util",
- "rand 0.10.3",
- "serde",
- "thiserror 2.0.21",
- "tracing",
-]
-
-[[package]]
 name = "miden-mast-package"
-version = "0.36.3"
+version = "1.0.0-rc.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6abdbfecfba02a7f9c72dc8f33cb5468fccde2e92d47913707855fd28e106b6b"
+checksum = "d8e73a6a31ba958bfe98b1ee81a24088ef44ac30776b7ef101008d01ad699ab6"
 dependencies = [
  "hashbrown 0.17.1",
  "miden-assembly-syntax",
@@ -3540,46 +3545,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "miden-miette"
-version = "8.0.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "eef536978f24a179d94fa2a41e4f92b28e7d8aab14b8d23df28ad2a3d7098b20"
-dependencies = [
- "cfg-if",
- "futures",
- "indenter",
- "lazy_static",
- "miden-miette-derive",
- "owo-colors",
- "regex",
- "rustc_version 0.2.3",
- "rustversion",
- "serde_json",
- "spin 0.9.9",
- "strip-ansi-escapes",
- "syn 2.0.119",
- "textwrap",
- "thiserror 2.0.21",
- "trybuild",
- "unicode-width 0.1.14",
-]
-
-[[package]]
-name = "miden-miette-derive"
-version = "8.0.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "86a905f3ea65634dd4d1041a4f0fd0a3e77aa4118341d265af1a94339182222f"
-dependencies = [
- "proc-macro2",
- "quote",
- "syn 2.0.119",
-]
-
-[[package]]
 name = "miden-node-proto-build"
-version = "0.18.2"
+version = "1.0.0-alpha.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8c79107e8911d442ebea6ac0f183e7efc7d713cc2642ac7a27ee441bce0177f9"
+checksum = "ba5c156ed1e3f23dd653d606e544a61c34cd9734c23825a294852954464e6650"
 dependencies = [
  "build-rs",
  "codegen",
@@ -3592,9 +3561,9 @@ dependencies = [
 
 [[package]]
 name = "miden-objects"
-version = "0.18.0"
+version = "1.0.0-rc.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "170bcc189e4623f2a8725ddec475367d777258610828f5940518ba2ea08faccb"
+checksum = "ddb5ee08fd989bca801bdd912385de1dc81144e29f33d512ccd33b08740094de"
 dependencies = [
  "miden-protobuf",
  "miden-protocol",
@@ -3607,9 +3576,9 @@ dependencies = [
 
 [[package]]
 name = "miden-package-registry"
-version = "0.36.3"
+version = "1.0.0-rc.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "274f1ac381ce7feacbd45544cd36d6b7ee5d547f8e954de9f72631070b7811f1"
+checksum = "cc41410403a2b1a0e507fb1aa3f16ecef28cd525b109721159c692d335ba42b4"
 dependencies = [
  "miden-assembly-syntax",
  "miden-core",
@@ -3632,9 +3601,9 @@ dependencies = [
 
 [[package]]
 name = "miden-precompiles"
-version = "0.36.3"
+version = "1.0.0-rc.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3975ed7bd14b980886a60d5155d4cf63d11f883f511dd322f5a027c17196bfbd"
+checksum = "370f3c7c7d8be31ba21d2f657b7cab5c8140a6cf524c24b89af9aa3a338d4b51"
 dependencies = [
  "miden-core",
  "miden-crypto",
@@ -3642,34 +3611,19 @@ dependencies = [
 ]
 
 [[package]]
-name = "miden-precompiles-air"
-version = "0.36.3"
+name = "miden-precompiles-stark"
+version = "1.0.0-rc.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c07b2050b869e4f95faa4e7186c2557b5b2b033cae2596dfda8777e71447a51c"
+checksum = "95467293701e543c5921e2cbb8aa4ea52c1d20530ef384f5105a19f29a996808"
 dependencies = [
  "miden-air",
+ "miden-air-definitions",
  "miden-core",
  "miden-crypto",
- "miden-lifted-air",
- "miden-lifted-stark",
  "miden-precompiles",
- "p3-security",
- "ruint",
-]
-
-[[package]]
-name = "miden-precompiles-prover"
-version = "0.36.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7c3a1baad7c573bdb3b65c9d5222eef094d531ee91692ab15c5e7d25ae428b3f"
-dependencies = [
- "miden-air",
- "miden-core",
- "miden-crypto",
- "miden-lifted-air",
- "miden-lifted-stark",
- "miden-precompiles",
- "miden-precompiles-air",
+ "miden-serde-utils",
+ "miden-stark",
+ "miden-utils-sync",
  "serde",
  "serde-wincode",
  "thiserror 2.0.21",
@@ -3678,40 +3632,24 @@ dependencies = [
 ]
 
 [[package]]
-name = "miden-precompiles-verifier"
-version = "0.36.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "826c6fa2c906bc1deaaa7cfa47b851a0970d93f966d3e388020e5739037cfff6"
-dependencies = [
- "miden-ace-codegen",
- "miden-core",
- "miden-crypto",
- "miden-lifted-air",
- "miden-lifted-stark",
- "miden-precompiles-air",
- "miden-serde-utils",
- "serde",
- "serde-wincode",
- "thiserror 2.0.21",
- "wincode",
-]
-
-[[package]]
 name = "miden-processor"
-version = "0.36.3"
+version = "1.0.0-rc.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1e81be43fc3433560695ecc1291c90267ecc15f6f80c0082db5fd5396173a658"
+checksum = "da721eb4fdcb356370b94a09d77dc30618d0df74d931435cef13c5e976bfa6d1"
 dependencies = [
- "hashbrown 0.17.1",
  "itertools 0.15.0",
- "miden-air",
+ "miden-ace",
+ "miden-air-definitions",
  "miden-core",
  "miden-debug-types",
  "miden-mast-package",
  "miden-precompiles",
+ "miden-stark",
  "miden-utils-diagnostics",
  "miden-utils-indexing",
+ "p3-maybe-rayon",
  "paste",
+ "proptest",
  "rayon",
  "thiserror 2.0.21",
  "tracing",
@@ -3719,15 +3657,15 @@ dependencies = [
 
 [[package]]
 name = "miden-project"
-version = "0.36.3"
+version = "1.0.0-rc.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "07edd17fa6c21d9dbe569aa8463436280f919efa1f7d10ccc7b816eb94bfbd14"
+checksum = "10dad34bfb80e0a7133722ca617a836732be7bf6b864b83d71321db7959a79b1"
 dependencies = [
  "miden-assembly-syntax",
  "miden-core",
- "miden-debug-types",
  "miden-mast-package",
  "miden-package-registry",
+ "miden-utils-diagnostics",
  "proptest",
  "serde",
  "serde-untagged",
@@ -3737,9 +3675,9 @@ dependencies = [
 
 [[package]]
 name = "miden-protobuf"
-version = "0.18.0"
+version = "1.0.0-rc.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "51056781525d61d41099035323c4968f29195fcc7ced3ef9d0ca0d7c23913eb9"
+checksum = "05d1138558fc7d82012b8ce6250328021b630f66280be9706bee30c2b56e506b"
 dependencies = [
  "miden-protobuf-derive",
  "proc-macro-crate",
@@ -3750,9 +3688,9 @@ dependencies = [
 
 [[package]]
 name = "miden-protobuf-derive"
-version = "0.18.0"
+version = "1.0.0-rc.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d1bffdbebcd8c56950c4541847ce9970208f4a5f38040e473306d24998a2e135"
+checksum = "4632ff670186ad451cce8fb3d7c9049db14aa7cf98fce4d56c67585febcf66cf"
 dependencies = [
  "heck",
  "proc-macro-crate",
@@ -3763,11 +3701,12 @@ dependencies = [
 
 [[package]]
 name = "miden-protocol"
-version = "0.18.0"
+version = "1.0.0-rc.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7195faa3cf750acdf8b8ada4a8421f3944ec0f81d6c9d4380e7bb0679c5b0200"
+checksum = "2c600596f3a92601802f6c9b52fb65fb1b9974c49494f3b37d048c64896d0962"
 dependencies = [
  "bech32",
+ "bon",
  "fs-err",
  "getrandom 0.3.4",
  "getrandom 0.4.3",
@@ -3795,9 +3734,9 @@ dependencies = [
 
 [[package]]
 name = "miden-protocol-build-utils"
-version = "0.18.0"
+version = "1.0.0-rc.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b2667eb58437e96e451439a12946caf8c220184f90b79128287ddeb0ecf0d0b3"
+checksum = "4761c0042767aa9616e62f299c90d383b18d29580d479f73eabe7372351a64cc"
 dependencies = [
  "fs-err",
  "miden-assembly",
@@ -3806,24 +3745,23 @@ dependencies = [
  "miden-package-registry",
  "miden-project",
  "regex",
+ "toml 1.1.6+spec-1.1.0",
  "walkdir",
 ]
 
 [[package]]
 name = "miden-prover"
-version = "0.36.3"
+version = "1.0.0-rc.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b35907952ed14df637387dcc873abb1e2b7467f5e47b4fe52e9af2d03d1e554e"
+checksum = "56aa4a3e24ae6cc5160f3de52271e44177c3b9a6e665698266a92390db0e6139"
 dependencies = [
- "miden-air",
  "miden-core",
- "miden-crypto",
- "miden-precompiles-prover",
+ "miden-precompiles",
+ "miden-precompiles-stark",
  "miden-processor",
- "serde",
- "serde-wincode",
+ "miden-utils-diagnostics",
+ "miden-vm-stark",
  "thiserror 2.0.21",
- "tracing",
 ]
 
 [[package]]
@@ -3838,9 +3776,9 @@ dependencies = [
 
 [[package]]
 name = "miden-serde-utils"
-version = "0.36.3"
+version = "1.0.0-rc.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "460e68c292ba44272374480f16ae66d7f363dd91c4f954b1530ce4d6f17fbb7a"
+checksum = "8478e54df783af5148ae834e7196753bcb4bc91f61d4843a42acf988fb9b9949"
 dependencies = [
  "p3-field",
  "p3-goldilocks",
@@ -3850,13 +3788,14 @@ dependencies = [
 
 [[package]]
 name = "miden-standards"
-version = "0.18.0"
+version = "1.0.0-rc.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0e9dbaf9611d799169a51bf2ae2a25578993a8ba69fd42669a8fa04877999bc1"
+checksum = "541a0acf0a380e88f5932450977e0e9471d1cbd13c6ae7e74deae9c0e28bfc37"
 dependencies = [
  "bon",
  "miden-assembly",
  "miden-core-lib",
+ "miden-crypto",
  "miden-package-registry",
  "miden-protocol",
  "miden-protocol-build-utils",
@@ -3866,38 +3805,42 @@ dependencies = [
 ]
 
 [[package]]
-name = "miden-stark-transcript"
-version = "0.36.3"
+name = "miden-stark"
+version = "1.0.0-rc.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "767cdc203467fdbac078f26b0e59e0fc84ac829d89f304780d211d263fba0bb3"
+checksum = "3ab53c79c50a5b225a389b3bdc33399c9540ffcf503c8b4e2881bc204ebdfa0b"
 dependencies = [
+ "miden-core",
+ "miden-crypto",
+ "miden-utils-sync",
+ "p3-air",
  "p3-challenger",
+ "p3-dft",
  "p3-field",
+ "p3-goldilocks",
+ "p3-matrix",
+ "p3-maybe-rayon",
+ "p3-security",
+ "p3-symmetric",
+ "p3-util",
+ "rand 0.10.3",
  "serde",
  "thiserror 2.0.21",
-]
-
-[[package]]
-name = "miden-stateful-hasher"
-version = "0.36.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f9e98a39358a77b6c40f7be01befe937513a48c9e638d2dbb8b53a46adb6a665"
-dependencies = [
- "p3-field",
- "p3-symmetric",
+ "tracing",
 ]
 
 [[package]]
 name = "miden-testing"
-version = "0.18.0"
+version = "1.0.0-rc.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "85b38f5854462cc6929de88b4071a1871cb64eb7be98ac49c9e316780ead9760"
+checksum = "1f7b5a2fd01162232f720e511b452815cffba9573d0c44a501350dca177c45e5"
 dependencies = [
  "anyhow",
  "itertools 0.15.0",
  "miden-block-prover",
  "miden-core-lib",
  "miden-crypto",
+ "miden-objects",
  "miden-processor",
  "miden-protocol",
  "miden-standards",
@@ -3910,24 +3853,26 @@ dependencies = [
 
 [[package]]
 name = "miden-tx"
-version = "0.18.0"
+version = "1.0.0-rc.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "506e6e9835a0024ab27f573722286b968d8bcfa7868f0d181feb60bf89543de9"
+checksum = "fd6835055df9248d5cda4921a84b4cfb0f74744fb5b7cf5f65ddf90f5c58f524"
 dependencies = [
  "bon",
  "miden-agglayer",
+ "miden-core-lib",
  "miden-processor",
  "miden-protocol",
  "miden-prover",
  "miden-standards",
+ "miden-usdcx",
  "thiserror 2.0.21",
 ]
 
 [[package]]
 name = "miden-tx-batch"
-version = "0.18.0"
+version = "1.0.0-rc.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a632ac0f9edf39217027ccca0d41bb03ca2e4b8adeacd7596afe64cb41929a30"
+checksum = "4d8e451e0814df92dc715bb1628396ea1a29519681b6e6e427e8c141f085b302"
 dependencies = [
  "miden-processor",
  "miden-protocol",
@@ -3938,9 +3883,9 @@ dependencies = [
 
 [[package]]
 name = "miden-usdcx"
-version = "0.18.0"
+version = "1.0.0-rc.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1e1316d9497913d1da8178e30373b2086368ced39c2b734af75b63d1112bc67b"
+checksum = "a66c91d139b8241cd67acc5d77f08c6cc92f81a1bb827a7df89a3b127fdc7f77"
 dependencies = [
  "bon",
  "miden-assembly",
@@ -3949,16 +3894,16 @@ dependencies = [
  "miden-protocol",
  "miden-protocol-build-utils",
  "miden-standards",
- "miden-tx",
+ "rand 0.10.3",
  "serde",
  "serde_json",
 ]
 
 [[package]]
 name = "miden-utils-core-derive"
-version = "0.36.3"
+version = "1.0.0-rc.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2e58b222c58f97bfe0a58d0881768e386e13283ebee4a88979ec0f7ebd0fdd26"
+checksum = "d1453bb143dc6cd885ee44a00b14e13454da6ba5db5bc7f5dc050cfe6ff74a32"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -3967,20 +3912,21 @@ dependencies = [
 
 [[package]]
 name = "miden-utils-diagnostics"
-version = "0.36.3"
+version = "1.0.0-rc.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6f462ba86e3c763afc4ccc080b1587979c3b0a4ed2f5d1f131a94b25056b7788"
+checksum = "2999eebe91fc7f49ec8da88835acd572ae6561870cf2734fa84410c8d1fd3493"
 dependencies = [
  "miden-debug-types",
- "miden-miette",
+ "miden-utils-core-derive",
  "tracing",
+ "unicode-width 0.2.2",
 ]
 
 [[package]]
 name = "miden-utils-indexing"
-version = "0.36.3"
+version = "1.0.0-rc.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f9f2d883206f42820c6d04071357e1473fd45b72b930330292da82dd58acca6a"
+checksum = "8d82f3294e5eec5920e69ec442675c630d57fbf1f83eb2086086dfd2092aebf8"
 dependencies = [
  "miden-serde-utils",
  "proptest",
@@ -3989,9 +3935,9 @@ dependencies = [
 
 [[package]]
 name = "miden-utils-sync"
-version = "0.36.3"
+version = "1.0.0-rc.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "09586d8f8d06a1c45a52d72517b64f3959d0e4c3664c8032d75f291f89f7427e"
+checksum = "135103484135715d2635cff34f941726cc32f19a79b4c73071e6554043d5bdad"
 dependencies = [
  "lock_api",
  "loom",
@@ -4001,26 +3947,40 @@ dependencies = [
 
 [[package]]
 name = "miden-verifier"
-version = "0.36.3"
+version = "1.0.0-rc.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "550756f65a91423ece778ab804ce7baf131d44486fcffb637b8276dc6d1e0673"
+checksum = "5add546b78a6642a1368d7e7705cd593340cbf09414261cdf2eadcbf2bf88a3d"
 dependencies = [
- "miden-air",
  "miden-core",
- "miden-crypto",
  "miden-precompiles",
- "miden-precompiles-verifier",
- "miden-serde-utils",
- "serde",
- "serde-wincode",
+ "miden-precompiles-stark",
+ "miden-stark",
+ "miden-vm-stark",
  "thiserror 2.0.21",
 ]
 
 [[package]]
-name = "midenc-hir-type"
-version = "0.18.0"
+name = "miden-vm-stark"
+version = "1.0.0-rc.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "32c334d50aea107c689b0faf184c7ea8667ba3cb8e398d2e1b930dd3515783ec"
+checksum = "95e7318c0139ee5325a6feaf2d148546bd2fb3b2dbceb18ccd939eab5a9bed36"
+dependencies = [
+ "miden-air",
+ "miden-air-definitions",
+ "miden-core",
+ "miden-serde-utils",
+ "miden-stark",
+ "serde",
+ "serde-wincode",
+ "thiserror 2.0.21",
+ "tracing",
+]
+
+[[package]]
+name = "midenc-hir-type"
+version = "1.0.0-rc.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "90329bb024ae53b47707361de24c3378807f6a6a777fbebaacc4c5b49acd2869"
 dependencies = [
  "miden-formatting",
  "miden-serde-utils",
@@ -4364,6 +4324,19 @@ name = "owo-colors"
 version = "4.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "13c45bb4a6ae1280ec0803b1ef9d3455eb50f01efbbe1447ab020f1d54fba9d8"
+
+[[package]]
+name = "p256"
+version = "0.14.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d2c9239b2dbc807adbbe147e8cf72ea7450c3a0aabe62cb8e75ff4ec22e1f72a"
+dependencies = [
+ "ecdsa",
+ "elliptic-curve",
+ "primefield",
+ "primeorder",
+ "sha2 0.11.0",
+]
 
 [[package]]
 name = "p3-air"
@@ -5427,6 +5400,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "rsqlite-vfs"
+version = "0.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "353b74f9810d5b085b6c42c9d86a5f0fdb795553235cdd48753b32e3809d18a7"
+dependencies = [
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "ruint"
 version = "1.20.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5463,9 +5445,9 @@ checksum = "48fd7bd8a6377e15ad9d42a8ec25371b94ddc67abe7c8b9127bec79bebaaae18"
 
 [[package]]
 name = "rusqlite"
-version = "0.37.0"
+version = "0.43.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "165ca6e57b20e1351573e3729b958bc62f0e48025386970b6e4d29e7a7e71f3f"
+checksum = "f172c4812a19b26d1c23cdb0070e69db335503dfa378b910eb857386e5b8beba"
 dependencies = [
  "bitflags 2.13.2",
  "fallible-iterator",
@@ -5473,13 +5455,14 @@ dependencies = [
  "hashlink",
  "libsqlite3-sys",
  "smallvec",
+ "sqlite-wasm-rs",
 ]
 
 [[package]]
 name = "rusqlite_migration"
-version = "2.3.0"
+version = "2.9.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3fc9767ae49274bafd3e55be9d30405a033b7a59548327d87fd4971fbb58e264"
+checksum = "7ebdcf690caa87fbe286387def857714dd5582121df5bc1e985cbc8bba3bbb7b"
 dependencies = [
  "log",
  "rusqlite",
@@ -5502,15 +5485,6 @@ name = "rustc-hex"
 version = "2.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3e75f6a532d0fd9f7f13144f392b6ad56a32696bfcd9c78f797f16bbb6f072d6"
-
-[[package]]
-name = "rustc_version"
-version = "0.2.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "138e3e0acb6c9fb258b19b67cb8abd63c00679d2851805ea151465464fe9030a"
-dependencies = [
- "semver 0.9.0",
-]
 
 [[package]]
 name = "rustc_version"
@@ -5725,20 +5699,11 @@ dependencies = [
 
 [[package]]
 name = "semver"
-version = "0.9.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1d7eb9ef2c18661902cc47e535f9bc51b78acd254da71d375c2f6720d9a40403"
-dependencies = [
- "semver-parser 0.7.0",
-]
-
-[[package]]
-name = "semver"
 version = "0.11.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f301af10236f6df4160f7c3f04eec6dbc70ace82d23326abad5edee88801c6b6"
 dependencies = [
- "semver-parser 0.10.3",
+ "semver-parser",
 ]
 
 [[package]]
@@ -5750,12 +5715,6 @@ dependencies = [
  "serde",
  "serde_core",
 ]
-
-[[package]]
-name = "semver-parser"
-version = "0.7.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "388a1df253eca08550bef6c72392cfe7c30914bf41df5269b68cbd6ff8f570a3"
 
 [[package]]
 name = "semver-parser"
@@ -6019,12 +5978,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "smawk"
-version = "0.3.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e8e2fb0f499abb4d162f2bedad68f5ef91a1682b5a03596ddb67efd37768d100"
-
-[[package]]
 name = "socket2"
 version = "0.6.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6069,6 +6022,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3a0219bd7d979d58245a4f41f695e1ac9f8befdffadd7f61f1bae9e39abc6620"
 
 [[package]]
+name = "sqlite-wasm-rs"
+version = "0.6.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a6cd504cecbfe7eef649988840f9a6cb768d11085efec138f8e99f160632d867"
+dependencies = [
+ "cc",
+ "rsqlite-vfs",
+]
+
+[[package]]
 name = "stable_deref_trait"
 version = "1.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6079,15 +6042,6 @@ name = "static_assertions"
 version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a2eb9349b6444b326872e140eb1cf5e7c522154d69e7a0ffb0fb81c06b37543f"
-
-[[package]]
-name = "strip-ansi-escapes"
-version = "0.2.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2a8f8038e7e7969abb3f1b7c2a811225e9296da208539e0f79c5251d6cac0025"
-dependencies = [
- "vte",
-]
 
 [[package]]
 name = "strsim"
@@ -6205,12 +6159,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "55937e1799185b12863d447f42597ed69d9928686b8d88a1df17376a097d8369"
 
 [[package]]
-name = "target-tuple"
-version = "1.0.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "876fef147edbcbddc8ac5cbbba92c7b86519e314e86638596c09673b2ed01e7f"
-
-[[package]]
 name = "tempfile"
 version = "3.27.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6221,15 +6169,6 @@ dependencies = [
  "once_cell",
  "rustix",
  "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "termcolor"
-version = "1.4.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "06794f8f6c5c898b3275aebefa6b8a1cb24cd2c6c79397ab15774837a0bc5755"
-dependencies = [
- "winapi-util",
 ]
 
 [[package]]
@@ -6249,7 +6188,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6ecfad6c3abc80a577f2b91c1e412ee57e7a060d430b553c1b0c940974ebcd49"
 dependencies = [
  "icu_segmenter 2.3.0",
- "smawk",
  "unicode-width 0.2.2",
 ]
 
@@ -6640,6 +6578,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "tonic-types"
+version = "0.14.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "73ab1b02061f83d519bba3caa167f88f261ef05720ab8ebc954ade70de3348e8"
+dependencies = [
+ "prost",
+ "prost-types",
+ "tonic",
+]
+
+[[package]]
 name = "tonic-web-wasm-client"
 version = "0.9.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6815,22 +6764,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e421abadd41a4225275504ea4d6566923418b7f05506fbc9c0fe86ba7396114b"
 
 [[package]]
-name = "trybuild"
-version = "1.0.121"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c0cabaa10be1917331a313866bd94526343e03c77bcf69144b62b072ad35d47c"
-dependencies = [
- "dissimilar",
- "glob",
- "serde",
- "serde_derive",
- "serde_json",
- "target-tuple",
- "termcolor",
- "toml 1.1.6+spec-1.1.0",
-]
-
-[[package]]
 name = "typeid"
 version = "1.0.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -7002,15 +6935,6 @@ name = "version_check"
 version = "0.9.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
-
-[[package]]
-name = "vte"
-version = "0.14.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "231fdcd7ef3037e8330d8e17e61011a2c244126acc0a982f4040ac3f9f0bc077"
-dependencies = [
- "memchr",
-]
 
 [[package]]
 name = "walkdir"

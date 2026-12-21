@@ -1,5 +1,5 @@
 # Build stage
-FROM rust:1.98-bookworm AS builder
+FROM rust:1.100.1-bookworm AS builder
 
 WORKDIR /app
 
@@ -13,9 +13,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && curl -fsSL https://deb.nodesource.com/setup_20.x | bash - \
     && apt-get install -y --no-install-recommends nodejs \
     && rm -rf /var/lib/apt/lists/*
-
-# The 1.98.1 image is not published yet, so upgrade the toolchain in place.
-RUN rustup default 1.98.1
 
 # Copy source
 COPY . .
