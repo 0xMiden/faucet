@@ -24,7 +24,7 @@ export MIDEN_VALIDATOR_IMAGE="${REGISTRY}/miden-validator:v${VERSION}"
 export MIDEN_NTX_BUILDER_IMAGE="${REGISTRY}/miden-ntx-builder:v${VERSION}"
 export MIDEN_REMOTE_PROVER_IMAGE="${REGISTRY}/miden-remote-prover:v${VERSION}"
 export MIDEN_FUNDING_SERVICE_IMAGE="${REGISTRY}/miden-funding-service:v${VERSION}"
-export MIDEN_USDCX_GENESIS_IMAGE="${REGISTRY}/miden-usdcx-genesis:v${VERSION}"
+export MIDEN_GENESIS_IMAGE="${REGISTRY}/miden-genesis:v${VERSION}"
 
 # By default, the node's bootstrap runs a live key generation ceremony between the three validators,
 # which sometimes fails with "peer completion was not confirmed".

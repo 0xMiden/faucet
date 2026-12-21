@@ -5,6 +5,7 @@
 //! service: `make test-e2e` starts them and runs it.
 
 use std::env::temp_dir;
+use std::sync::Arc;
 use std::time::Duration;
 
 use miden_client::account::{AccountId, AccountType};
@@ -13,7 +14,7 @@ use miden_client::keystore::FilesystemKeyStore;
 use miden_client::note::{Note, NoteId};
 use miden_client::rpc::Endpoint;
 use miden_client::testing::common::{AccountSetup, TestClient};
-use miden_client_sqlite_store::ClientBuilderSqliteExt;
+use miden_client_sqlite_store::SqliteStore;
 use miden_faucet::network::FaucetNetwork;
 use miden_faucet::{Cli, Command, FaucetConfig, run_faucet_command};
 use miden_faucet_client::mint::{FaucetHttpClient, solve_challenge};
@@ -162,12 +163,15 @@ async fn build_client(node_url: &str) -> TestClient {
     std::fs::create_dir_all(&work_dir).expect("the work directory should be created");
 
     let endpoint = Endpoint::try_from(node_url).expect("the node url should be an endpoint");
+    let store = SqliteStore::new(work_dir.join("store.sqlite3"))
+        .await
+        .expect("the store should be created");
 
     let client = ClientBuilder::<FilesystemKeyStore>::new()
         .grpc_client(&endpoint, Some(REQUEST_TIMEOUT_MS))
         .filesystem_keystore(work_dir.join("keys"))
         .expect("the keystore should be created")
-        .sqlite_store(work_dir.join("store.sqlite3"))
+        .store(Arc::new(store))
         .build()
         .await
         .expect("the client should connect to the node");
@@ -205,14 +209,9 @@ async fn wait_for_note(client: &mut TestClient, account_id: AccountId, note_id: 
         .await
         .expect("the note should be committed");
 
-    let (record, _) = consumable
-        .into_iter()
-        .find(|(record, _)| record.id() == Some(note_id))
-        .unwrap_or_else(|| {
-            panic!("the faucet's note {} is not the one that arrived", note_id.to_hex())
-        });
-
-    record.try_into().expect("a committed note record holds its note")
+    consumable.into_iter().find(|note| note.id() == note_id).unwrap_or_else(|| {
+        panic!("the faucet's note {} is not the one that arrived", note_id.to_hex())
+    })
 }
 
 /// Consumes the note, which also creates the account on chain, and waits for the block holding it.

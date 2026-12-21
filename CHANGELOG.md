@@ -5,6 +5,7 @@
 - The faucet now propagates the active OpenTelemetry trace to the funding service for token requests and status checks.
 - Errors caused by invalid user input to `/get_tokens` and `/pow` (bad addresses, amounts, API keys or PoW challenges, rate limits) are now logged at INFO instead of ERROR and no longer mark the OpenTelemetry span as failed. Both endpoints reject zero amounts and requests targeting the funding account before processing proof of work. Upstream 400 responses and insufficient funding balances are logged at WARN. Other funding service failures are logged at ERROR ([#331](https://github.com/0xMiden/faucet/pull/331)).
 - Faucet traces identify the service version and instance, distinguish HTTP server and funding client spans, and report HTTP response codes. Only 5xx responses mark server spans as failed.
+- Updated the Miden dependencies: `miden-client` / `miden-client-cli` / `miden-client-sqlite-store` / `miden-protocol` / `miden-standards` to v1.0.0-rc.1 and `miden-node-proto-build` to v1.0.0-alpha.3. Updated the declared `rust-version` and the Docker builder image to 1.100.1.
 
 ## 0.18.0 (2026-11-17)
 

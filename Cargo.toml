@@ -9,7 +9,7 @@ edition      = "2024"
 homepage     = "https://miden.xyz"
 license      = "MIT"
 repository   = "https://github.com/0xMiden/faucet"
-rust-version = "1.98.1"
+rust-version = "1.100.1"
 version      = "0.18.0"
 
 # Optimize the cryptography for faster tests involving account creation.
@@ -22,11 +22,11 @@ miden-faucet-lib       = { path = "crates/faucet", version = "0.18" }
 miden-pow-rate-limiter = { path = "crates/pow", version = "0.18" }
 
 # Miden dependencies.
-miden-client              = { version = "0.18" }
-miden-client-cli          = { version = "0.18" }
-miden-client-sqlite-store = { version = "0.18" }
-miden-protocol            = { version = "0.18" }
-miden-standards           = { version = "0.18" }
+miden-client              = { version = "=1.0.0-rc.1" }
+miden-client-cli          = { version = "=1.0.0-rc.1" }
+miden-client-sqlite-store = { version = "=1.0.0-rc.1" }
+miden-protocol            = { version = "=1.0.0-rc.1" }
+miden-standards           = { version = "=1.0.0-rc.1" }
 
 # External dependencies
 anyhow                = { version = "1.0" }
