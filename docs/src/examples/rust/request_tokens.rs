@@ -3,8 +3,9 @@ use sha2::{Digest, Sha256};
 async fn request_challenge(
     base_url: &str,
     account_address: &str,
+    asset_amount: u64,
 ) -> anyhow::Result<serde_json::Value> {
-    let url = format!("{base_url}/pow?account_id={account_address}");
+    let url = format!("{base_url}/pow?account_id={account_address}&amount={asset_amount}");
     let response = reqwest::get(&url).await?.error_for_status()?;
     let text = response.text().await?;
     let json: serde_json::Value = serde_json::from_str(&text)?;
@@ -66,7 +67,7 @@ async fn main() {
     let url = "http://localhost:8000";
 
     // Step 1: request challenge
-    let challenge_response = request_challenge(url, account_address).await.unwrap();
+    let challenge_response = request_challenge(url, account_address, asset_amount).await.unwrap();
     let challenge = challenge_response["challenge"].as_str().unwrap();
     let target = challenge_response["target"].as_u64().unwrap();
 
