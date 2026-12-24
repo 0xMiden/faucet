@@ -15,7 +15,7 @@ invocation.
 
 ## Install using `cargo`
 
-Install Rust version **1.89** or greater using the official Rust installation
+Install Rust version **1.98.1** or greater using the official Rust installation
 [instructions](https://www.rust-lang.org/tools/install).
 
 Depending on the platform, you may need to install additional libraries. For example, on Ubuntu 22.04 the following
@@ -39,7 +39,7 @@ cargo install miden-faucet --locked --version x.y.z
 cargo install miden-faucet-client --locked --version x.y.z
 ```
 
-You can also use `cargo` to compile the node from the source code if for some reason you need a specific git revision.
+You can also use `cargo` to compile the faucet from the source code if for some reason you need a specific git revision.
 Note that since these aren't official releases we cannot provide much support for any issues you run into, so consider
 this for advanced use only. The incantation is a little different as you'll be targeting our repo instead:
 
