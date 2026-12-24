@@ -1,9 +1,10 @@
 import { sha256 } from '@noble/hashes/sha2.js';
 import { hexToBytes } from '@noble/hashes/utils.js';
 
-async function sendPowRequest(baseUrl: string, accountId: string): Promise<{ challenge: string, target: bigint }> {
+async function sendPowRequest(baseUrl: string, accountId: string, amount: number): Promise<{ challenge: string, target: bigint }> {
     const powUrl = new URL('/pow', baseUrl);
     powUrl.searchParams.set('account_id', accountId);
+    powUrl.searchParams.set('amount', amount.toString());
     const powResp = await fetch(powUrl);
     if (!powResp.ok) throw new Error(`PoW error: ${powResp.status} ${await powResp.text()}`);
     const powJson: any = await powResp.json();
@@ -67,7 +68,7 @@ async function main(): Promise<void> {
     const baseUrl = 'http://localhost:8000';
     const accountId = '0xca8203e8e58cf72049b061afca78ce';
 
-    let { challenge, target } = await sendPowRequest(baseUrl, accountId);
+    let { challenge, target } = await sendPowRequest(baseUrl, accountId, 100);
     let nonce = await solveChallenge(challenge, target);
     let { noteId } = await getTokens(baseUrl, accountId, nonce, challenge);
     console.log('Note ID:', noteId);
