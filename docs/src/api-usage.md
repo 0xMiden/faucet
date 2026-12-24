@@ -9,11 +9,12 @@ The faucet provides a REST API. The typical flow to request tokens involves:
 1. **Requesting a Proof-of-Work challenge** from `/pow`
 
 ```typescript
-const baseUrl = 'http://localhost:8080';
+const baseUrl = 'http://localhost:8000';
 const accountId = 'mlcl1qq8mcy8pdvl0cgqfkjzf8efjjsnlzf7q';
 
 const powUrl = new URL('/pow', baseUrl);
 powUrl.searchParams.set('account_id', accountId);
+powUrl.searchParams.set('amount', '100');
 const powResp = await fetch(powUrl);
 if (!powResp.ok) throw new Error(`PoW error: ${powResp.status} ${await powResp.text()}`);
 const powJson: any = await powResp.json();
@@ -25,7 +26,7 @@ const target: bigint = BigInt(powJson.target);
 
 ```typescript
 // Dependencies: npm i @noble/hashes
-import { sha_256 } from '@noble/hashes/sha2.js';
+import { sha256 } from '@noble/hashes/sha2.js';
 import { hexToBytes } from '@noble/hashes/utils.js';
 
 let nonce = 0;
@@ -35,7 +36,7 @@ while (true) {
 
     try {
         // Compute hash using SHA-256 with the challenge and nonce
-        let hash = sha_256.create();
+        let hash = sha256.create();
         hash.update(challengeBytes);
 
         // Convert nonce to 8-byte big-endian format to match backend
@@ -76,12 +77,11 @@ if (!response.ok) throw new Error(`Get tokens error: ${response.status} ${await 
 const text = await response.text();
 const json = JSON.parse(text);
 const noteId = json.note_id;
-const explorerUrl = json.explorer_url;
 ```
 
 ## Examples
 
-Check out the complete working examples below. Make sure the faucet API is running at `http://localhost:8080` before using them.
+Check out the complete working examples below. Make sure the faucet API is running at `http://localhost:8000` before using them.
 - [Rust](examples/rust/request_tokens.rs)
 - [TypeScript](examples/typescript/request_tokens.ts)
 
